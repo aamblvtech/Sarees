@@ -2,6 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export interface ArtcraftTryOnOptions {
   jobId: string;
@@ -87,8 +91,8 @@ export async function executeArtcraftTryOn(options: ArtcraftTryOnOptions): Promi
   }
 
   const baseUrl = getArtcraftBaseUrl();
-  let model = process.env.ARTCRAFT_MODEL || 'flux_1_schnell';
-  if (model === 'gpt-image-2.5-sunburst') {
+  let model = (process.env.ARTCRAFT_MODEL || 'flux_1_schnell').replace(/-/g, '_');
+  if (model === 'gpt_image_2.5_sunburst' || model === 'gpt-image-2.5-sunburst' || model === 'gpt_image_2_5_sunburst') {
     model = 'gpt_image_2p5_sunburst';
   }
 

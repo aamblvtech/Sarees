@@ -1,6 +1,10 @@
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Check workspace root .env first, fallback to backend local directory
 const rootEnvPath = path.resolve(__dirname, '../../../.env');
