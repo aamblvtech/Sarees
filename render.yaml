@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: vastra-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install --legacy-peer-deps
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GENLOOK_ENABLED
+        value: "true"
+      - key: GENLOOK_MOCK
+        value: "false"
+      - key: GENLOOK_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
