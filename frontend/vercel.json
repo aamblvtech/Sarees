@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://virtual-try-on-to4b.onrender.com/api/:path*"
+      "destination": "https://sarees-xn93.onrender.com/api/:path*"
     },
     {
       "source": "/uploads/:path*",
-      "destination": "https://virtual-try-on-to4b.onrender.com/uploads/:path*"
+      "destination": "https://sarees-xn93.onrender.com/uploads/:path*"
     },
     {
       "source": "/(.*)",
