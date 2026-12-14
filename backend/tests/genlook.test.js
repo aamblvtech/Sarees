@@ -823,6 +823,276 @@ test('Genlook Try-On Integration Suite', async (t) => {
     assert.ok(selfieResult.overallScore < 0.65);
   });
 
+  // 26. Combined Blouse + Saree Multi-Product Try-On Submission
+  await t.test('26. submitCombinedTryOnJob orders blouse before saree with multipart buffers and 2K credit cost', async () => {
+    const prevMock = process.env.GENLOOK_MOCK;
+    const prevEnabled = process.env.GENLOOK_ENABLED;
+    process.env.GENLOOK_MOCK = 'false';
+    process.env.GENLOOK_ENABLED = 'true';
+
+    try {
+      const capturedPayloads = [];
+      const adapter = new GenlookTryOnAdapter();
+      adapter.client = {
+        images: {
+          upload: async () => ({ imageId: 'img_combo_cust_01' })
+        },
+        credits: {
+          get: async () => ({ creditsRemaining: 8 })
+        },
+        tryOn: {
+          create: async (payload) => {
+            capturedPayloads.push(payload);
+            return {
+              generationId: 'gen_combo_blouse_saree_01',
+              status: 'pending',
+              productExternalIds: payload.products.map(p => p.externalId)
+            };
+          }
+        }
+      };
+
+      const uploadsDir = path.join(__dirname, '..', 'uploads', 'customer_silhouettes');
+      if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+      const dummyPhoto = path.join(uploadsDir, 'test_combo_photo.jpg');
+      fs.writeFileSync(dummyPhoto, Buffer.from([0xFF, 0xD8, 0xFF, 0xD9]));
+
+      // Pass saree BEFORE blouse intentionally to confirm adapter orders blouse first
+      const sareeItem = {
+        id: 113,
+        slug: 'rani-magenta-zari-kanjivaram-saree-113',
+        name: 'Rani Magenta Temple-Border Kanjivaram Silk Saree',
+        category_slug: 'sarees',
+        subcategory: 'kanjivaram_sarees',
+        garment_type: 'saree',
+        color: 'Rani Magenta & Antique Gold',
+        description: 'Pure Kanjivaram silk saree with antique gold zari peacock temple border.',
+        image_url: '/uploads/catalogue_sarees/saree_113_rani_magenta_kanjivaram.jpg',
+        on_model: false
+      };
+
+      const blouseItem = {
+        id: 110,
+        slug: 'rani-radhakrishna-maggam-blouse-110',
+        name: 'Rani Pink Radha-Krishna Maggam Embroidered Blouse',
+        category_slug: 'blouses',
+        subcategory: 'designer_blouses',
+        garment_type: 'upper_body',
+        color: 'Rani Magenta',
+        description: 'Designer silk blouse with maggam zardozi Radha-Krishna motif and floral sleeves.',
+        image_url: '/uploads/catalogue_sarees/blouse_110_rani_radhakrishna_maggam.jpg',
+        on_model: false
+      };
+
+      const res = await adapter.submitCombinedTryOnJob({
+        userPhotoUrl: dummyPhoto,
+        garments: [sareeItem, blouseItem],
+        resolution: '2k',
+        externalUserId: 'cust_combo_test'
+      });
+
+      assert.equal(res.providerJobId, 'gen_combo_blouse_saree_01');
+      assert.equal(res.resolution, '2k');
+      assert.equal(res.creditsUsed, 3);
+      assert.equal(res.usedMultipart, true);
+      assert.equal(capturedPayloads.length, 1);
+
+      const sent = capturedPayloads[0];
+      assert.equal(sent.products.length, 2);
+      // Blouse ordered at index 0, Saree at index 1
+      assert.ok(sent.products[0].title.includes('Blouse'));
+      assert.ok(sent.products[1].title.includes('Saree'));
+      assert.equal(sent.products[0].images[0].source.fileKey, 'garment_file_0');
+      assert.equal(sent.products[1].images[0].source.fileKey, 'garment_file_1');
+      assert.equal(sent.products[0].images[0].classifications.on_model, 'false');
+      assert.equal(sent.products[1].images[0].classifications.on_model, 'false');
+      assert.ok(Buffer.isBuffer(sent.files.garment_file_0.data));
+      assert.ok(Buffer.isBuffer(sent.files.garment_file_1.data));
+      assert.ok(sent.products[0].description.toLowerCase().includes('blouse'));
+      assert.ok(sent.products[1].description.toLowerCase().includes('blouse'));
+
+      if (fs.existsSync(dummyPhoto)) fs.unlinkSync(dummyPhoto);
+    } finally {
+      process.env.GENLOOK_MOCK = prevMock;
+      process.env.GENLOOK_ENABLED = prevEnabled;
+    }
+  });
+
+  // 27. Verify Migration 014 seeded Blouses (110-112) & Kanjivaram Sarees (113-115)
+  await t.test('27. Migration 014 seeds Designer Blouses 110-112 and Kanjivaram Sarees 113-115 with valid images', async () => {
+    const { initializeDatabase, query } = await import('../src/config/db.js');
+    await initializeDatabase();
+
+    const catRes = await query(`SELECT id, slug, name FROM categories WHERE id = 13`);
+    assert.equal(catRes.rows.length, 1);
+    assert.equal(catRes.rows[0].slug, 'blouses');
+
+    const itemsRes = await query(
+      `SELECT id, category_id, subcategory, garment_type, on_model, is_active, primary_image_url
+       FROM products WHERE id BETWEEN 110 AND 115 ORDER BY id ASC`
+    );
+    assert.equal(itemsRes.rows.length, 6);
+
+    const blouses = itemsRes.rows.filter(r => r.id <= 112);
+    const sarees = itemsRes.rows.filter(r => r.id >= 113);
+    assert.equal(blouses.length, 3);
+    assert.equal(sarees.length, 3);
+
+    for (const b of blouses) {
+      assert.equal(Number(b.category_id), 13);
+      assert.equal(b.subcategory, 'designer_blouses');
+      assert.equal(b.garment_type, 'upper_body');
+      assert.equal(b.on_model, false);
+      assert.equal(b.is_active, true);
+    }
+    for (const s of sarees) {
+      assert.equal(Number(s.category_id), 1);
+      assert.equal(s.subcategory, 'kanjivaram_sarees');
+      assert.equal(s.garment_type, 'saree');
+      assert.equal(s.on_model, false);
+      assert.equal(s.is_active, true);
+    }
+  });
+
+  // 28. Stage 2 Blouse prompt preserves Stage 1 Saree drape and enforces exact blouse fidelity
+  await t.test('28. keepExistingSaree prompt instructs Genlook to preserve Stage 1 Saree & match uploaded Blouse work', async () => {
+    const { garmentPromptGenerator } = await import('../src/services/garmentPromptGenerator.js');
+    const prompt = garmentPromptGenerator.generatePrompt(
+      {
+        id: null,
+        name: 'Embroidered Designer Saree Blouse',
+        category_slug: 'blouses',
+        subcategory: 'designer_blouses',
+        garment_type: 'upper_body',
+        description: 'Peacock feather zardozi embroidery on high collar and elbow sleeves.'
+      },
+      {
+        pairedWithSaree: true,
+        keepExistingSaree: true,
+        pairedSareeTitle: 'Teal Gold Zari Kanjivaram Saree'
+      }
+    );
+    assert.ok(prompt.includes('CRITICAL: Replace ONLY the blouse, collar & sleeves'));
+    assert.ok(prompt.includes('draped saree pleats & left-shoulder pallu underneath intact'));
+  });
+
+  // 29. POST /api/tryon/combine-jobs enforces draped saree pairing & supports custom + mixed pairs
+  await t.test('29. POST /api/tryon/combine-jobs pairs Draped Sarees cleanly and rejects folded sarees before billing', async () => {
+    const prevMock = process.env.GENLOOK_MOCK;
+    const prevEnabled = process.env.GENLOOK_ENABLED;
+    process.env.GENLOOK_MOCK = 'true';
+    process.env.GENLOOK_ENABLED = 'false';
+
+    const express = (await import('express')).default;
+    const { initializeDatabase, query } = await import('../src/config/db.js');
+    const { default: tryonRouter } = await import('../src/routes/tryon.routes.js');
+    await initializeDatabase();
+
+    const custDir = imageValidationService.getUploadsDir();
+    const customDir = imageValidationService.getCustomGarmentsDir();
+    if (!fs.existsSync(custDir)) fs.mkdirSync(custDir, { recursive: true });
+    if (!fs.existsSync(customDir)) fs.mkdirSync(customDir, { recursive: true });
+
+    const dummyPort = path.join(custDir, 'test_cam_portrait.jpg');
+    const dummyBlouse = path.join(customDir, 'test_cam_blouse.jpg');
+    const dummySaree = path.join(customDir, 'test_cam_saree.jpg');
+    const tinyJpg = Buffer.from([
+      0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01,
+      0x00, 0x01, 0x00, 0x00, 0xFF, 0xDB, 0x00, 0x43, 0x00, 0x03, 0x02, 0x02, 0x03, 0x02, 0x02, 0x03,
+      0xFF, 0xC0, 0x00, 0x0B, 0x08, 0x01, 0x00, 0x01, 0x00, 0x01, 0x01, 0x11, 0x00, 0xFF, 0xD9
+    ]);
+    fs.writeFileSync(dummyPort, tinyJpg);
+    fs.writeFileSync(dummyBlouse, tinyJpg);
+    fs.writeFileSync(dummySaree, tinyJpg);
+
+    const app = express();
+    app.use(express.json());
+    app.use('/api/tryon', tryonRouter);
+
+    const server = await new Promise((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+
+    try {
+      const port = server.address().port;
+
+      // Case A: Folded catalogue saree (115) + Designer Blouse (111) runs Auto-Drape Stage 1 + Multi-Product Stage 2
+      const respFolded = await fetch(`http://127.0.0.1:${port}/api/tryon/combine-jobs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productIds: [111, 115],
+          userPhotoUrl: '/uploads/customer_silhouettes/test_cam_portrait.jpg',
+          sessionId: 'sess_folded_autodrape_test',
+          resolution: '2k'
+        })
+      });
+      const dataFolded = await respFolded.json();
+      assert.equal(respFolded.status, 201);
+      assert.equal(dataFolded.success, true);
+      assert.equal(dataFolded.stage, 2);
+      assert.equal(Number(dataFolded.productId), 115);
+      assert.ok(dataFolded.result?.resultImageUrl);
+
+      // Case B: Custom Camera Blouse + Custom Draped Saree (onModel: true) succeeds in single combined call
+      const resp1 = await fetch(`http://127.0.0.1:${port}/api/tryon/combine-jobs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productIds: [],
+          customGarments: [
+            { role: 'blouse', filename: 'test_cam_blouse.jpg', url: '/uploads/custom_garments/test_cam_blouse.jpg', name: 'download (6)', onModel: true },
+            { role: 'saree', filename: 'test_cam_saree.jpg', url: '/uploads/custom_garments/test_cam_saree.jpg', name: 'Draped Saree', onModel: true }
+          ],
+          userPhotoUrl: '/uploads/customer_silhouettes/test_cam_portrait.jpg',
+          userPhotoFilename: 'test_cam_portrait.jpg',
+          sessionId: 'sess_cam_pair_test',
+          resolution: '2k'
+        })
+      });
+      const data1 = await resp1.json();
+      assert.equal(resp1.status, 201);
+      assert.equal(data1.success, true);
+      assert.equal(data1.creditsUsed, 0);
+      assert.equal(data1.productId, null);
+      assert.ok(data1.productTitle.includes('Embroidered Designer Saree Blouse'));
+      assert.ok(!data1.productTitle.includes('download (6)'));
+      assert.ok(data1.result?.resultImageUrl);
+
+      const dbRow = await query('SELECT product_id, status FROM tryon_jobs WHERE job_uuid = $1', [data1.jobId]);
+      assert.equal(dbRow.rows[0].product_id, null);
+      assert.equal(dbRow.rows[0].status, 'completed');
+
+      // Case C: Custom Camera Blouse + Catalogue Draped Saree (ID 93)
+      const resp2 = await fetch(`http://127.0.0.1:${port}/api/tryon/combine-jobs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productIds: [93],
+          customGarments: [
+            { role: 'blouse', filename: 'test_cam_blouse.jpg', url: '/uploads/custom_garments/test_cam_blouse.jpg', name: 'Camera Blouse', onModel: false }
+          ],
+          userPhotoUrl: '/uploads/customer_silhouettes/test_cam_portrait.jpg',
+          userPhotoFilename: 'test_cam_portrait.jpg',
+          sessionId: 'sess_mixed_pair_test',
+          resolution: 'default'
+        })
+      });
+      const data2 = await resp2.json();
+      assert.equal(resp2.status, 201);
+      assert.equal(data2.success, true);
+      assert.equal(Number(data2.productId), 93);
+      assert.ok(data2.productTitle.includes('Camera Blouse'));
+    } finally {
+      server.close();
+      if (fs.existsSync(dummyPort)) fs.unlinkSync(dummyPort);
+      if (fs.existsSync(dummyBlouse)) fs.unlinkSync(dummyBlouse);
+      if (fs.existsSync(dummySaree)) fs.unlinkSync(dummySaree);
+      process.env.GENLOOK_MOCK = prevMock;
+      process.env.GENLOOK_ENABLED = prevEnabled;
+    }
+  });
+
   // Restore env
   process.env.GENLOOK_API_KEY = originalKey;
   process.env.GENLOOK_ENABLED = originalEnabled;

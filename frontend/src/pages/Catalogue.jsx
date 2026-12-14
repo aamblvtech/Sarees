@@ -133,8 +133,9 @@ const STATIC_SUBCATEGORIES = {
 };
 
 const DEFAULT_CATEGORIES = [
-  { id: 0, slug: 'all', name: 'All Garments', productCount: 92 },
-  { id: 1, slug: 'sarees', name: 'Sarees', productCount: 32 },
+  { id: 0, slug: 'all', name: 'All Garments', productCount: 98 },
+  { id: 13, slug: 'blouses', name: 'Saree Blouses', productCount: 3 },
+  { id: 1, slug: 'sarees', name: 'Sarees', productCount: 35 },
   { id: 5, slug: 'shirts', name: 'Shirts & Tops', productCount: 7 },
   { id: 6, slug: 'jeans', name: 'Jeans & Denim', productCount: 5 },
   { id: 21, slug: 'dresses', name: 'Dresses & Gowns', productCount: 6 },

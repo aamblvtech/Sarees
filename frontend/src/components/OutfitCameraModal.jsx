@@ -13,7 +13,13 @@ import cameraService from '../services/cameraService';
  * - Touchscreen kiosk and desktop responsive controls (Capture, Retake, Use This Image).
  * - Immediate camera stream shutdown on close/confirm to guarantee privacy.
  */
-export default function OutfitCameraModal({ isOpen, onClose, onOutfitCaptured }) {
+export default function OutfitCameraModal({
+  isOpen,
+  onClose,
+  onOutfitCaptured,
+  captureTitle = 'Capture Outfit Using Camera',
+  captureSubtitle = 'Position your physical garment clearly in the frame'
+}) {
   const [stream, setStream] = useState(null);
   const [capturedPhoto, setCapturedPhoto] = useState(null);
   const [capturedFile, setCapturedFile] = useState(null);
@@ -324,10 +330,10 @@ export default function OutfitCameraModal({ isOpen, onClose, onOutfitCaptured })
             <span className="w-2 h-2 rounded-full bg-[#A84B55] dark:bg-[#C96872]" />
             <div>
               <h3 className="font-serif text-base sm:text-lg font-normal text-neutral-900 dark:text-neutral-50">
-                Capture Outfit Using Camera
+                {captureTitle}
               </h3>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 hidden sm:block">
-                Position your physical garment (shirt, jacket, dress, or pants) clearly in the frame
+                {captureSubtitle}
               </p>
             </div>
           </div>

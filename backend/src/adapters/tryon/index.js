@@ -1,5 +1,3 @@
-import { MockTryOnAdapter } from './mockAdapter.js';
-import { ReplicateHostedTryOnAdapter } from './replicateAdapter.js';
 import { GenlookTryOnAdapter } from './genlookAdapter.js';
 
 let currentAdapter = null;
@@ -9,36 +7,12 @@ export function setTryOnAdapter(adapter) {
 }
 
 export function getTryOnAdapter() {
-  const providerType = (process.env.TRYON_PROVIDER || 'genlook').toLowerCase();
-
-  if (currentAdapter && currentAdapter.name === providerType) {
+  if (currentAdapter) {
     return currentAdapter;
   }
 
-  switch (providerType) {
-    case 'genlook':
-      console.log('[TryOn Adapter] Active provider: GenlookTryOnAdapter (Official Genlook Try-On API)');
-      currentAdapter = new GenlookTryOnAdapter();
-      break;
-
-    case 'replicate':
-    case 'idm_vton':
-      console.log('[TryOn Adapter] Active provider: ReplicateHostedTryOnAdapter (Hosted IDM-VTON on GPU)');
-      currentAdapter = new ReplicateHostedTryOnAdapter();
-      break;
-
-    case 'mock':
-    case 'simulation':
-      console.log('[TryOn Adapter] Active provider: MockTryOnAdapter (Explicit Simulation Mode)');
-      currentAdapter = new MockTryOnAdapter();
-      break;
-
-    default:
-      console.log(`[TryOn Adapter] Unknown provider '${providerType}'. Defaulting to GenlookTryOnAdapter.`);
-      currentAdapter = new GenlookTryOnAdapter();
-      break;
-  }
-
+  console.log('[TryOn Adapter] Active provider: GenlookTryOnAdapter (Official Genlook Try-On API)');
+  currentAdapter = new GenlookTryOnAdapter();
   return currentAdapter;
 }
 
@@ -57,7 +31,7 @@ export async function getActiveProviderInfo() {
   }
   return {
     provider: adapter.name,
-    available: true,
-    executionMode: 'mock_simulation'
+    available: false,
+    executionMode: 'unconfigured'
   };
 }

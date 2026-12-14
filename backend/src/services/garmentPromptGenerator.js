@@ -22,7 +22,7 @@ export const garmentPromptGenerator = {
    * @param {Object} garment - Product record from database or custom upload
    * @returns {string} - Tailored diffusion prompt within Genlook API limits (<480 chars)
    */
-  generatePrompt(garment = {}) {
+  generatePrompt(garment = {}, pairingOptions = {}) {
     if (!garment) return 'Luxury designer apparel. Maintain exact color, pattern, and silhouette.';
 
     const name = garment.name || garment.title || 'Luxury Garment';
@@ -34,9 +34,17 @@ export const garmentPromptGenerator = {
     const desc = garment.description || '';
     const color = garment.color || garment.colour || '';
 
-    // 1. Sarees
+    // 1. Designer Saree Blouses (check before saree so "Saree Blouse" doesn't route to saree drape)
+    if (
+      garmentType !== 'saree' &&
+      (category.includes('blouse') || subcategory.includes('blouse') || name.toLowerCase().includes('blouse'))
+    ) {
+      return this._generateBlousePrompt(name, subcategory, material, fit, desc, color, pairingOptions);
+    }
+
+    // 1b. Sarees
     if (garmentType === 'saree' || category.includes('saree') || subcategory.includes('saree') || name.toLowerCase().includes('saree')) {
-      return this._generateSareePrompt(name, subcategory, material, fit, desc, color);
+      return this._generateSareePrompt(name, subcategory, material, fit, desc, color, pairingOptions);
     }
 
     // 2. T-Shirts
@@ -151,22 +159,66 @@ export const garmentPromptGenerator = {
   },
 
   /**
-   * 1. Specialized prompt for Sarees (6-yard unstitched traditional Indian drape)
+   * 1. Specialized prompt for Sarees (6-yard traditional Indian drape)
+   * Prioritizes true color, fabric weave, border/pallu clarity, and garment-only transfer.
    */
-  _generateSareePrompt(name, subcategory, material, fit, desc, color) {
+  _generateSareePrompt(name, subcategory, material, fit, desc, color, pairingOptions = {}) {
     const parts = [`Authentic ${name}`];
-    parts.push('Traditional 6-yard Indian handloom saree drape in classic Nivi drape style with front waist pleats and diagonal pallu over left shoulder');
-    parts.push('Anatomical fidelity: exactly two natural hands, natural arm contour without extra limbs');
+    if (color) parts.push(`Color: ${color.slice(0, 38)}`);
+    if (material) parts.push(`Woven in ${material.slice(0, pairingOptions?.pairedWithBlouse ? 38 : 60)}`);
 
-    if (color) parts.push(`Primary shade ${color}`);
-    if (material) parts.push(`Woven in ${material.slice(0, 70)}`);
-
-    const borderMatch = desc.match(/(border[s]?|korvai|zari|pallu|motifs?|butis?|embroidery|zari work)[^.]*/i);
+    const borderMatch = desc.match(/(border[s]?|korvai|zari|pallu|motifs?|butis?|embroidery|chikankari|ikkat|ikat|bandhani|sequin)[^.]*/i);
     if (borderMatch) {
-      parts.push(`Features ${borderMatch[0].trim().slice(0, 90)}`);
+      parts.push(`Features ${borderMatch[0].trim().slice(0, pairingOptions?.pairedWithBlouse ? 45 : 65)}`);
     }
 
-    parts.push('Unbroken contrast border continuity across skirt and pallu edge. Includes tailored contrast blouse. Preserve metallic luster and drape fold physics');
+    if (pairingOptions?.keepExistingBlouse) {
+      const blouseDesc = (pairingOptions.pairedBlouseTitle || 'embroidered blouse').slice(0, 42);
+      parts.push(
+        `CRITICAL: Keep the customer existing wearing ${blouseDesc} (both embroidered sleeves, neckline border, blouse color) completely unchanged and exposed. Drape ONLY the 6-yard saree skirt pleats and a narrow left-shoulder pleated pallu`
+      );
+    } else if (pairingOptions?.pairedWithBlouse) {
+      parts.push(
+        'Nivi saree worn UP OVER LEFT SHOULDER: crisp waist pleats and pleated pallu pinned over top of left shoulder draping down back (not held in hand or dropped off shoulder) over paired blouse'
+      );
+    } else {
+      const blouseCue = (fit + ' ' + desc).toLowerCase().includes('contrast')
+        ? 'with tailored contrast blouse'
+        : 'with matching tailored blouse';
+      parts.push(`Traditional 6-yard Indian handloom saree drape in classic Nivi drape with crisp waist pleats and diagonal pallu over left shoulder ${blouseCue}`);
+    }
+
+    parts.push('Preserve border continuity, sharp weave texture, and exact color without copying jewelry. Anatomical fidelity: exactly two natural hands');
+    return parts.join('. ').slice(0, 480);
+  },
+
+  /**
+   * 1b. Specialized prompt for Designer Saree Blouses (Maggam / Zardozi / Embroidered Sleeves)
+   */
+  _generateBlousePrompt(name, subcategory, material, fit, desc, color, pairingOptions = {}) {
+    const parts = [`Designer Indian saree blouse: ${name}`];
+    if (color) parts.push(`Color: ${color}`);
+    if (material) parts.push(`Fabric: ${material.slice(0, 60)}`);
+
+    const workMatch = desc.match(/(maggam|zardozi|aari|radha-krishna|scallop|sheer net|floral|zari|buti|sleeve|embroid[^.]*)/i);
+    if (workMatch) {
+      parts.push(`Signature handwork: ${desc.slice(0, pairingOptions?.pairedWithSaree ? 60 : 95).trim()}`);
+    }
+
+    if (pairingOptions?.keepExistingSaree) {
+      parts.push(
+        'CRITICAL: Replace ONLY the blouse, collar & sleeves to match this blouse photo identically (preserve exact embroidery, stitch motifs, cuffs, neckline & color); keep draped saree pleats & left-shoulder pallu underneath intact'
+      );
+    } else if (pairingOptions?.pairedWithSaree) {
+      parts.push(
+        'Fitted cropped saree blouse worn underneath traditional Nivi saree: saree pallu crosses diagonally up OVER the left shoulder while keeping the blouse neckline, waist border & right embroidered sleeve visible'
+      );
+    } else {
+      parts.push(
+        'Fitted cropped Indian saree blouse with sculpted neckline and embroidered elbow sleeves. Preserve exact maggam motifs, zari borders, stitch density, and color fidelity'
+      );
+    }
+    parts.push('Anatomical fidelity: exactly two natural hands and arms');
     return parts.join('. ').slice(0, 480);
   },
 
@@ -331,7 +383,7 @@ export const garmentPromptGenerator = {
     }
     if (color) parts.push(`Shade: ${color}`);
     if (material) parts.push(`Made of ${material.slice(0, 70)}`);
-    parts.push('Preserve exact garment color, neckline contour, hemline length, and fabric fold physics');
+    parts.push('Preserve crisp fabric texture, exact garment color, neckline contour, hemline length, and drape clarity; transfer only the garment without accessories');
     return parts.join('. ').slice(0, 480);
   }
 };

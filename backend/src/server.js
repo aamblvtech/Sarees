@@ -24,7 +24,11 @@ dotenv.config();
 // Also load root .env with override so changes in either file immediately take effect
 const rootEnvPath = path.join(__dirname, '..', '..', '.env');
 if (fs.existsSync(rootEnvPath)) {
+  const existingGenlookKey = process.env.GENLOOK_API_KEY;
   dotenv.config({ path: rootEnvPath, override: true });
+  if (!process.env.GENLOOK_API_KEY && existingGenlookKey) {
+    process.env.GENLOOK_API_KEY = existingGenlookKey;
+  }
 }
 
 const app = express();

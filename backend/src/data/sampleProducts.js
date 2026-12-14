@@ -1,7 +1,7 @@
 // ==============================================================================
 // VASTRA Luxury Product Taxonomy, Saree Collection & Expanded Multi-Category Apparel
 // Complete Catalogue Dataset: 1-40 Atelier, 41-64 Imported Sarees, 65-92 Extended Apparel
-// Includes Image Status, Dimensions, and AI Technical Readiness Audit Attributes
+// Includes Image Status, Dimensions, onModel flags, and AI Technical Readiness Audit Attributes
 // ==============================================================================
 
 export const sampleCategories = [
@@ -10,61 +10,60 @@ export const sampleCategories = [
     "name": "Sarees",
     "slug": "sarees",
     "description": "Heritage handloom silks, Banarasi antique zari weaves, and archival artisanal drapes.",
-    "imageUrl": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85"
+    "imageUrl": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=95"
   },
   {
     "id": 2,
     "name": "Women's Clothing",
     "slug": "womens-clothing",
     "description": "Complete wearable ensembles: sculptural evening gowns, Anarkali suits, lehengas, and couture dresses.",
-    "imageUrl": "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=1200&q=85"
+    "imageUrl": "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=1600&q=95"
   },
   {
     "id": 3,
     "name": "Men's Clothing",
     "slug": "mens-clothing",
     "description": "Complete sartorial ensembles: bespoke formal suits, sherwanis, bandhgalas, and curated co-ord sets.",
-    "imageUrl": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=85"
+    "imageUrl": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1600&q=95"
   },
   {
     "id": 4,
     "name": "Accessories",
     "slug": "accessories",
     "description": "Curated artisanal calfskin belts and hand-spun cashmere pashminas (Catalogue archival view).",
-    "imageUrl": "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=1200&q=85"
+    "imageUrl": "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=1600&q=95"
   },
   {
     "id": 5,
     "name": "Shirts & Tops",
     "slug": "shirts",
     "description": "Crisp bespoke poplin, Italian linen camp collars, silk charmeuse blouses, and tailored oxford shirts.",
-    "imageUrl": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1200&q=85"
+    "imageUrl": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1600&q=95"
   },
   {
     "id": 6,
     "name": "Jeans & Denim",
     "slug": "jeans",
     "description": "Selvedge Japanese raw denim, vintage 90s washes, straight-leg classics, and relaxed skater cuts.",
-    "imageUrl": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1200&q=85"
+    "imageUrl": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1600&q=95"
   },
   {
     "id": 7,
     "name": "Baggy Pants & Trousers",
     "slug": "pants",
     "description": "Double-pleated atelier trousers, wide-leg relaxed chinos, utility cargo baggy pants, and fluid tailored bottoms.",
-    "imageUrl": "https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=1200&q=85"
+    "imageUrl": "https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=1600&q=95"
   },
   {
     "id": 8,
     "name": "Formal Attire & Tailoring",
     "slug": "formal-attire",
     "description": "Savile Row bespoke tuxedos, silk-lapel dinner jackets, chalk-stripe 3-piece suits, and evening gowns.",
-    "imageUrl": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=85"
+    "imageUrl": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1600&q=95"
   }
 ];
 
 export const sampleModelSilhouettes = [];
-
 
 export const sampleProducts = [
   {
@@ -85,22 +84,24 @@ export const sampleProducts = [
     "isSample": true,
     "isFeatured": true,
     "isActive": true,
-    "description": "Woven with three-ply high-twist pure mulberry silk and electroplated gold zari in Kanchipuram. Displays temple korvai borders with traditional rudraksha and peacock motifs.",
+    "description": "Woven in Kanchipuram with pure mulberry silk in deep plum purple, featuring dense antique gold floral paisley brocade borders, magenta temple-triangle edging, a crimson woven pallu, and a black velvet contrast blouse.",
     "material": "100% Grade 6A Pure Mulberry Silk & 24K Gold Plated Zari",
     "fit": "Classic 6-yard unstitched handloom drape with 0.8m unstitched contrast blouse piece.",
     "careInstructions": "Specialist dry clean only. Store in breathable muslin casing.",
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Deep Plum Purple & Gold",
+    "onModel": true
   },
   {
     "id": 2,
@@ -127,15 +128,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Crimson Coral & Pink Gold",
+    "onModel": true
   },
   {
     "id": 3,
@@ -162,15 +165,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Vermilion Red & Gold Zari",
+    "onModel": true
   },
   {
     "id": 4,
@@ -197,15 +202,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Coral Peach & Gold Brocade",
+    "onModel": true
   },
   {
     "id": 5,
@@ -232,15 +239,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1679006831648-7c9ea12e5807?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1679006831648-7c9ea12e5807?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1679006831648-7c9ea12e5807?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1679006831648-7c9ea12e5807?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1679006831648-7c9ea12e5807?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1679006831648-7c9ea12e5807?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Teal Aqua & Silver Zari",
+    "onModel": true
   },
   {
     "id": 6,
@@ -267,15 +276,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1641699862936-be9f49b1c38d?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1641699862936-be9f49b1c38d?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1641699862936-be9f49b1c38d?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1641699862936-be9f49b1c38d?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1641699862936-be9f49b1c38d?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1641699862936-be9f49b1c38d?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Coral Rose & Gold Zari",
+    "onModel": true
   },
   {
     "id": 7,
@@ -302,15 +313,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Royal Magenta Violet & Gold",
+    "onModel": true
   },
   {
     "id": 8,
@@ -337,15 +350,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Mint Sage & Silver Pastel",
+    "onModel": true
   },
   {
     "id": 9,
@@ -372,15 +387,18 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1616756141603-6d37d5cde2a2?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1616756141603-6d37d5cde2a2?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1616756141603-6d37d5cde2a2?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1616756141603-6d37d5cde2a2?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1616756141603-6d37d5cde2a2?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1616756141603-6d37d5cde2a2?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Crimson Red & Gold Zari",
+    "onModel": false,
+    "isFlatLay": true
   },
   {
     "id": 10,
@@ -407,15 +425,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1614036417651-efe5912149d8?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1614036417651-efe5912149d8?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1614036417651-efe5912149d8?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Crimson Red & Antique Gold",
+    "onModel": true
   },
   {
     "id": 11,
@@ -442,15 +462,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1710440189404-e95fabead2a3?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1710440189404-e95fabead2a3?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1710440189404-e95fabead2a3?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Midnight Navy & Gold Zari",
+    "onModel": true
   },
   {
     "id": 12,
@@ -477,15 +499,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Mint Sage & Silver Tissue",
+    "onModel": true
   },
   {
     "id": 13,
@@ -516,15 +540,17 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Ice Blue & Silver Chikankari",
+    "onModel": true
   },
   {
     "id": 14,
@@ -555,15 +581,17 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1605296867304-46d5465a13f1?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1605296867304-46d5465a13f1?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1605296867304-46d5465a13f1?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Ice Blue & White Chikankari",
+    "onModel": true
   },
   {
     "id": 15,
@@ -594,15 +622,17 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1574634534894-89d7576c8259?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1574634534894-89d7576c8259?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1574634534894-89d7576c8259?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Ivory Cream & Soft Sage",
+    "onModel": true
   },
   {
     "id": 16,
@@ -633,15 +663,17 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1551803091-e20673f15777?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1551803091-e20673f15777?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1551803091-e20673f15777?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Blush Rose & Cream",
+    "onModel": true
   },
   {
     "id": 17,
@@ -671,15 +703,17 @@ export const sampleProducts = [
       "M",
       "L"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Crimson Bridal Gold",
+    "onModel": true
   },
   {
     "id": 18,
@@ -709,15 +743,17 @@ export const sampleProducts = [
       "M",
       "L"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1612423284934-2850a4ea6b0f?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1612423284934-2850a4ea6b0f?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1612423284934-2850a4ea6b0f?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Ruby Evening Red",
+    "onModel": true
   },
   {
     "id": 19,
@@ -748,15 +784,16 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 20,
@@ -787,15 +824,16 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 21,
@@ -825,15 +863,16 @@ export const sampleProducts = [
       "M",
       "L"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 22,
@@ -864,15 +903,16 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 23,
@@ -903,15 +943,16 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 24,
@@ -942,15 +983,16 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 25,
@@ -980,15 +1022,16 @@ export const sampleProducts = [
       "42R",
       "44R"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 26,
@@ -1018,15 +1061,16 @@ export const sampleProducts = [
       "42R",
       "44R"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 27,
@@ -1057,15 +1101,16 @@ export const sampleProducts = [
       "XL",
       "XXL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1610652492500-ded49ceeb378?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1610652492500-ded49ceeb378?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1610652492500-ded49ceeb378?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1610652492500-ded49ceeb378?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1610652492500-ded49ceeb378?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1610652492500-ded49ceeb378?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 28,
@@ -1095,15 +1140,17 @@ export const sampleProducts = [
       "42R",
       "44R"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": false,
+    "isFlatLay": true
   },
   {
     "id": 29,
@@ -1133,15 +1180,16 @@ export const sampleProducts = [
       "42R",
       "44R"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1593032465175-481ac7f401a0?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1593032465175-481ac7f401a0?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1593032465175-481ac7f401a0?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1593032465175-481ac7f401a0?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1593032465175-481ac7f401a0?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1593032465175-481ac7f401a0?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 30,
@@ -1171,15 +1219,16 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1598808503746-f34c53b9323e?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1598808503746-f34c53b9323e?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1598808503746-f34c53b9323e?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1598808503746-f34c53b9323e?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1598808503746-f34c53b9323e?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1598808503746-f34c53b9323e?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 31,
@@ -1209,15 +1258,16 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1592878904946-b3cd8ae243d0?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1592878904946-b3cd8ae243d0?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1592878904946-b3cd8ae243d0?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1592878904946-b3cd8ae243d0?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1592878904946-b3cd8ae243d0?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1592878904946-b3cd8ae243d0?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 32,
@@ -1247,15 +1297,16 @@ export const sampleProducts = [
       "42R",
       "44R"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 33,
@@ -1285,15 +1336,16 @@ export const sampleProducts = [
       "36",
       "38"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "APPROVED",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 34,
@@ -1320,15 +1372,16 @@ export const sampleProducts = [
     "sizes": [
       "One Size (200x70cm)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "APPROVED",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 35,
@@ -1355,15 +1408,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Royal Magenta & Gold",
+    "onModel": true
   },
   {
     "id": 36,
@@ -1390,15 +1445,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1581044777550-4cfa60707c03?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1753981031189-27bb7bd1c079?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1581044777550-4cfa60707c03?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1753981031189-27bb7bd1c079?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1581044777550-4cfa60707c03?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1753981031189-27bb7bd1c079?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Olive Green & Antique Gold",
+    "onModel": true
   },
   {
     "id": 37,
@@ -1425,15 +1482,16 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1753981031189-27bb7bd1c079?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1753981031189-27bb7bd1c079?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1753981031189-27bb7bd1c079?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1753981031189-27bb7bd1c079?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1753981031189-27bb7bd1c079?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1753981031189-27bb7bd1c079?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 38,
@@ -1460,15 +1518,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1745482035737-8cb1cc6d4471?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1745482035737-8cb1cc6d4471?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1745482035737-8cb1cc6d4471?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Crimson Coral & Pink Gold",
+    "onModel": true
   },
   {
     "id": 39,
@@ -1495,15 +1555,16 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 40,
@@ -1530,15 +1591,17 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1742891595309-c667b0dfd3fc?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1742891595309-c667b0dfd3fc?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1742891595309-c667b0dfd3fc?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
     "approvalStatus": "AI_READY",
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "color": "Coral Peach & Gold Brocade",
+    "onModel": true
   },
   {
     "id": 41,
@@ -1557,13 +1620,13 @@ export const sampleProducts = [
     "originalPrice": 1749,
     "discountPercent": 25,
     "currency": "INR",
-    "color": "Red & Green",
+    "color": "Deep Plum Purple & Gold",
     "material": "Pure Silk",
     "needsAdminReview": false,
     "isSample": false,
     "isFeatured": false,
     "isActive": true,
-    "description": "Sangria traditional red body saree with green border detailing. Pure silk weave with heritage motifs. Note: Product title truncated in source catalogue; flagged for admin review.",
+    "description": "Deep plum purple pure silk saree featuring an intricate antique gold brocade border and a tailored black velvet blouse.",
     "fit": "Classic 6-yard saree drape with complementary green blouse piece.",
     "careInstructions": "Dry clean recommended for pure silk preservation.",
     "sizes": [
@@ -1577,7 +1640,8 @@ export const sampleProducts = [
     "imageWidth": 1200,
     "imageHeight": 1600,
     "imageStatus": "IMAGE_VALID",
-    "approvalStatus": "AI_READY"
+    "approvalStatus": "AI_READY",
+    "onModel": true
   },
   {
     "id": 42,
@@ -1596,13 +1660,13 @@ export const sampleProducts = [
     "originalPrice": 1849,
     "discountPercent": 24,
     "currency": "INR",
-    "color": "Royal Blue",
+    "color": "Crimson Coral & Pink Gold",
     "material": "Art Silk",
     "needsAdminReview": false,
     "isSample": false,
     "isFeatured": true,
     "isActive": true,
-    "description": "nevash fashion lustrous royal blue art silk saree featuring linear metallic zari accent lines and fluid contemporary drape.",
+    "description": "Crimson-coral and magenta silk saree woven with fine gold zari dots, temple zari border, and magenta puff-sleeve blouse.",
     "fit": "Fluid modern drape with matching unstitched blouse piece.",
     "careInstructions": "Hand wash cold or gentle machine wash.",
     "sizes": [
@@ -1616,7 +1680,8 @@ export const sampleProducts = [
     "imageWidth": 1200,
     "imageHeight": 1600,
     "imageStatus": "IMAGE_VALID",
-    "approvalStatus": "AI_READY"
+    "approvalStatus": "AI_READY",
+    "onModel": true
   },
   {
     "id": 43,
@@ -1635,13 +1700,13 @@ export const sampleProducts = [
     "originalPrice": 3999,
     "discountPercent": 75,
     "currency": "INR",
-    "color": "Off-White & Pink",
+    "color": "Vermilion Red & Gold Zari",
     "material": "Chanderi Cotton",
     "needsAdminReview": false,
     "isSample": false,
     "isFeatured": false,
     "isActive": true,
-    "description": "Anouk Rustic off-white breathable Chanderi cotton saree accented with floral motifs and pink scalloped edging. Note: Product title truncated in source catalogue; flagged for admin review.",
+    "description": "Vermilion red traditional silk saree finished with an ornate antique gold zari border and matching tailored blouse.",
     "fit": "Lightweight crisp Chanderi drape.",
     "careInstructions": "Gentle hand wash with mild detergent.",
     "sizes": [
@@ -1655,7 +1720,8 @@ export const sampleProducts = [
     "imageWidth": 1200,
     "imageHeight": 1600,
     "imageStatus": "IMAGE_VALID",
-    "approvalStatus": "AI_READY"
+    "approvalStatus": "AI_READY",
+    "onModel": true
   },
   {
     "id": 44,
@@ -1674,13 +1740,13 @@ export const sampleProducts = [
     "originalPrice": 7163,
     "discountPercent": 88,
     "currency": "INR",
-    "color": "Olive Gold",
+    "color": "Ice Blue & Silver Chikankari",
     "material": "Silk Blend",
     "needsAdminReview": false,
     "isSample": false,
     "isFeatured": true,
     "isActive": true,
-    "description": "kasee luxurious olive gold evening saree adorned with delicate stone embellishments and beaded edge detailing.",
+    "description": "Ice-blue hand-embroidered chikankari festive ensemble with fine silver gota border and sheer gossamer drape.",
     "fit": "Opulent evening drape with beaded border silhouette.",
     "careInstructions": "Specialist dry clean only due to bead and stone embellishments.",
     "sizes": [
@@ -1694,7 +1760,8 @@ export const sampleProducts = [
     "imageWidth": 1200,
     "imageHeight": 1600,
     "imageStatus": "IMAGE_VALID",
-    "approvalStatus": "AI_READY"
+    "approvalStatus": "AI_READY",
+    "onModel": true
   },
   {
     "id": 45,
@@ -1713,13 +1780,13 @@ export const sampleProducts = [
     "originalPrice": 3999,
     "discountPercent": 77,
     "currency": "INR",
-    "color": "Rust Orange & Navy",
+    "color": "Crimson Red & Gold Zari",
     "material": "Maheshwari Silk Blend",
     "needsAdminReview": false,
     "isSample": false,
     "isFeatured": false,
     "isActive": true,
-    "description": "KALINI dual-tone rust orange body with contrasting navy blue pallu and woven Maheshwari zari borders. Note: Product title truncated in source catalogue; flagged for admin review.",
+    "description": "Crimson red handloom Maheshwari silk saree featuring woven geometric star motifs and a broad antique gold zari border.",
     "fit": "Traditional festive drape with rich woven pallu fall.",
     "careInstructions": "Dry clean recommended.",
     "sizes": [
@@ -1733,7 +1800,9 @@ export const sampleProducts = [
     "imageWidth": 1200,
     "imageHeight": 1600,
     "imageStatus": "IMAGE_VALID",
-    "approvalStatus": "AI_READY"
+    "approvalStatus": "AI_READY",
+    "onModel": false,
+    "isFlatLay": true
   },
   {
     "id": 46,
@@ -1772,7 +1841,8 @@ export const sampleProducts = [
     "imageWidth": 161,
     "imageHeight": 190,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 47,
@@ -1791,13 +1861,13 @@ export const sampleProducts = [
     "originalPrice": 9999,
     "discountPercent": 86,
     "currency": "INR",
-    "color": "Magenta Pink",
+    "color": "Charcoal Black & Silver Gold",
     "material": "Organza",
     "needsAdminReview": false,
     "isSample": false,
     "isFeatured": true,
     "isActive": true,
-    "description": "Anouk sheer vibrant magenta pink organza saree featuring delicate silver-tone ethnic floral motifs and scalloped border work.",
+    "description": "Charcoal black sheer organza tissue saree accented with metallic gold-silver brocade border and velvet blouse.",
     "fit": "Structured translucent organza drape with crisp pleating.",
     "careInstructions": "Dry clean only. Iron on low heat without steam.",
     "sizes": [
@@ -1811,7 +1881,8 @@ export const sampleProducts = [
     "imageWidth": 1200,
     "imageHeight": 1600,
     "imageStatus": "IMAGE_VALID",
-    "approvalStatus": "AI_READY"
+    "approvalStatus": "AI_READY",
+    "onModel": true
   },
   {
     "id": 48,
@@ -1850,7 +1921,8 @@ export const sampleProducts = [
     "imageWidth": 161,
     "imageHeight": 188,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 49,
@@ -1889,7 +1961,8 @@ export const sampleProducts = [
     "imageWidth": 161,
     "imageHeight": 190,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 50,
@@ -1928,7 +2001,8 @@ export const sampleProducts = [
     "imageWidth": 161,
     "imageHeight": 190,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 51,
@@ -1967,7 +2041,8 @@ export const sampleProducts = [
     "imageWidth": 161,
     "imageHeight": 190,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 52,
@@ -2006,7 +2081,8 @@ export const sampleProducts = [
     "imageWidth": 161,
     "imageHeight": 188,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 53,
@@ -2045,7 +2121,8 @@ export const sampleProducts = [
     "imageWidth": 161,
     "imageHeight": 190,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 54,
@@ -2084,7 +2161,8 @@ export const sampleProducts = [
     "imageWidth": 161,
     "imageHeight": 190,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 55,
@@ -2123,7 +2201,8 @@ export const sampleProducts = [
     "imageWidth": 176,
     "imageHeight": 194,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 56,
@@ -2162,7 +2241,8 @@ export const sampleProducts = [
     "imageWidth": 176,
     "imageHeight": 194,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 57,
@@ -2201,7 +2281,8 @@ export const sampleProducts = [
     "imageWidth": 176,
     "imageHeight": 194,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 58,
@@ -2240,7 +2321,8 @@ export const sampleProducts = [
     "imageWidth": 176,
     "imageHeight": 194,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 59,
@@ -2279,7 +2361,8 @@ export const sampleProducts = [
     "imageWidth": 174,
     "imageHeight": 194,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 60,
@@ -2318,7 +2401,8 @@ export const sampleProducts = [
     "imageWidth": 171,
     "imageHeight": 190,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 61,
@@ -2357,7 +2441,8 @@ export const sampleProducts = [
     "imageWidth": 171,
     "imageHeight": 174,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 62,
@@ -2396,7 +2481,8 @@ export const sampleProducts = [
     "imageWidth": 171,
     "imageHeight": 190,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 63,
@@ -2435,7 +2521,8 @@ export const sampleProducts = [
     "imageWidth": 171,
     "imageHeight": 190,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 64,
@@ -2474,7 +2561,8 @@ export const sampleProducts = [
     "imageWidth": 171,
     "imageHeight": 190,
     "imageStatus": "IMAGE_LOW_RESOLUTION",
-    "approvalStatus": "NEEDS_IMAGE"
+    "approvalStatus": "NEEDS_IMAGE",
+    "onModel": true
   },
   {
     "id": 65,
@@ -2493,7 +2581,7 @@ export const sampleProducts = [
     "originalPrice": 2200,
     "discountPercent": 20,
     "currency": "USD",
-    "color": "Off-White & 24K Gold",
+    "color": "Mint Ivory & Silver Tissue",
     "material": "Pure Handloom Tissue Silk & 24K Gold Zari",
     "needsAdminReview": false,
     "isSample": true,
@@ -2506,14 +2594,15 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards + 0.8m Blouse)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 66,
@@ -2532,7 +2621,7 @@ export const sampleProducts = [
     "originalPrice": 2400,
     "discountPercent": 18,
     "currency": "USD",
-    "color": "Ivory & Pastel Flora",
+    "color": "Crimson Coral & Pink Gold",
     "material": "Hand-spun 300-count Fine Muslin Cotton & Mulberry Silk",
     "needsAdminReview": false,
     "isSample": true,
@@ -2545,14 +2634,15 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards + 0.8m Blouse)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 67,
@@ -2571,7 +2661,7 @@ export const sampleProducts = [
     "originalPrice": 1950,
     "discountPercent": 15,
     "currency": "USD",
-    "color": "Crimson & Obsidian Black",
+    "color": "Vermilion Red & Gold Zari",
     "material": "100% Mulberry Silk with Traditional Bandha Ikat Weave",
     "needsAdminReview": false,
     "isSample": true,
@@ -2584,14 +2674,15 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards + 0.8m Blouse)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1618901185975-d59f7091bcfe?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 68,
@@ -2610,7 +2701,7 @@ export const sampleProducts = [
     "originalPrice": 2600,
     "discountPercent": 15,
     "currency": "USD",
-    "color": "Royal Peacock Blue & Gold",
+    "color": "Coral Peach & Gold Brocade",
     "material": "Pure Murshidabad Silk with Gold Weft Jacquard Narratives",
     "needsAdminReview": false,
     "isSample": true,
@@ -2623,14 +2714,15 @@ export const sampleProducts = [
     "sizes": [
       "Free Size (6 Yards + 0.8m Blouse)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1727430228383-aa1fb59db8bf?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 69,
@@ -2649,27 +2741,28 @@ export const sampleProducts = [
     "originalPrice": 2250,
     "discountPercent": 16,
     "currency": "USD",
-    "color": "Powder Blush & Seed Pearls",
+    "color": "Mint Pearl & Silver Tissue",
     "material": "Pure Viscose Georgette with Handcrafted Bakhiya & Murri Needles",
     "needsAdminReview": false,
     "isSample": true,
     "isFeatured": true,
     "isActive": true,
     "approvalStatus": "AI_READY",
-    "description": "Couture Lucknowi Chikankari pure georgette saree embellished with 32 traditional needlecraft stitches, shadow-work florals, and real seed pearl embroidery.",
+    "description": "Pastel mint-ivory pearl tissue georgette saree with delicate shimmer sheen and clean studio Nivi drape.",
     "fit": "Soft cascading fluid drape that hugs silhouettes with ethereal ease.",
     "careInstructions": "Specialist dry clean only.",
     "sizes": [
       "Free Size (6 Yards + 0.8m Blouse)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1679006831648-7c9ea12e5807?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1679006831648-7c9ea12e5807?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1679006831648-7c9ea12e5807?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1609748340041-f5d61e061ebc?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 70,
@@ -2688,27 +2781,28 @@ export const sampleProducts = [
     "originalPrice": 2850,
     "discountPercent": 14,
     "currency": "USD",
-    "color": "Deep Wine & Antique Silver",
-    "material": "Silk Velvet with Authentic Silver Thread Tilla Dozi",
+    "color": "Deep Plum & Antique Gold",
+    "material": "Pure Mulberry Silk with Antique Gold Brocade & Velvet Contrast Blouse",
     "needsAdminReview": false,
     "isSample": true,
     "isFeatured": true,
     "isActive": true,
     "approvalStatus": "AI_READY",
-    "description": "Aristocratic Kashmiri velvet silk saree featuring antique silver bullion Tilla needlework along expansive borders and floral paisley corner buttis.",
+    "description": "Deep plum purple silk saree featuring dense antique gold floral paisley brocade borders, crimson-magenta temple-triangle edging, a rich woven pallu, and a tailored black velvet contrast blouse.",
     "fit": "Substantial winter evening drape with luxurious weight and lustrous fall.",
     "careInstructions": "Specialist couture dry clean only.",
     "sizes": [
       "Free Size (6 Yards + 0.8m Blouse)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1739429944830-a6b292c5ca51?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 71,
@@ -2744,14 +2838,16 @@ export const sampleProducts = [
       "44 (XL)",
       "46 (XXL)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": false,
+    "isFlatLay": true
   },
   {
     "id": 72,
@@ -2787,14 +2883,15 @@ export const sampleProducts = [
       "44 (XL)",
       "46 (XXL)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 73,
@@ -2829,14 +2926,15 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 74,
@@ -2872,14 +2970,15 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1589310243389-96a5483213a8?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1589310243389-96a5483213a8?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1589310243389-96a5483213a8?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1589310243389-96a5483213a8?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1589310243389-96a5483213a8?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1589310243389-96a5483213a8?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 75,
@@ -2914,14 +3013,15 @@ export const sampleProducts = [
       "M",
       "L"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 76,
@@ -2956,14 +3056,15 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 77,
@@ -2998,14 +3099,15 @@ export const sampleProducts = [
       "34x32",
       "36x32"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 78,
@@ -3041,14 +3143,15 @@ export const sampleProducts = [
       "34",
       "36"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 79,
@@ -3085,14 +3188,15 @@ export const sampleProducts = [
       "29",
       "30"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1582552938357-32b906df40cb?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1582552938357-32b906df40cb?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1582552938357-32b906df40cb?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1582552938357-32b906df40cb?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1582552938357-32b906df40cb?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1582552938357-32b906df40cb?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 80,
@@ -3127,14 +3231,16 @@ export const sampleProducts = [
       "34x32",
       "36x32"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1560243563-062bfc001d68?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1604176354204-9268737828e4?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1560243563-062bfc001d68?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1604176354204-9268737828e4?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1560243563-062bfc001d68?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1604176354204-9268737828e4?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": false,
+    "isFlatLay": true
   },
   {
     "id": 81,
@@ -3170,14 +3276,16 @@ export const sampleProducts = [
       "34",
       "36"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1555689502-c4b22d76c56f?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1555689502-c4b22d76c56f?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1555689502-c4b22d76c56f?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1555689502-c4b22d76c56f?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1555689502-c4b22d76c56f?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1555689502-c4b22d76c56f?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": false,
+    "isFlatLay": true
   },
   {
     "id": 82,
@@ -3212,14 +3320,15 @@ export const sampleProducts = [
       "50 (34)",
       "52 (36)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 83,
@@ -3254,14 +3363,15 @@ export const sampleProducts = [
       "34",
       "36"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 84,
@@ -3296,14 +3406,15 @@ export const sampleProducts = [
       "M",
       "L"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 85,
@@ -3338,14 +3449,15 @@ export const sampleProducts = [
       "L",
       "XL"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1517445312882-bc9910d016b7?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1551803091-e20673f15777?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1517445312882-bc9910d016b7?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1551803091-e20673f15777?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1517445312882-bc9910d016b7?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1551803091-e20673f15777?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 86,
@@ -3380,14 +3492,15 @@ export const sampleProducts = [
       "M",
       "L"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 87,
@@ -3422,14 +3535,15 @@ export const sampleProducts = [
       "42R",
       "44R"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 88,
@@ -3464,14 +3578,15 @@ export const sampleProducts = [
       "42R",
       "44R"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 89,
@@ -3506,14 +3621,15 @@ export const sampleProducts = [
       "42R",
       "44R"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 90,
@@ -3548,14 +3664,15 @@ export const sampleProducts = [
       "FR 38 (M)",
       "FR 40 (L)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 91,
@@ -3590,14 +3707,15 @@ export const sampleProducts = [
       "42R",
       "44R"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   },
   {
     "id": 92,
@@ -3632,13 +3750,14 @@ export const sampleProducts = [
       "FR 38 (M)",
       "FR 40 (L)"
     ],
-    "primaryImage": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=85",
+    "primaryImage": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1600&q=95",
     "images": [
-      "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=85"
+      "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1600&q=95"
     ],
-    "tryonOverlayImage": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=85",
+    "tryonOverlayImage": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1600&q=95",
     "imageWidth": 1200,
     "imageHeight": 1600,
-    "imageStatus": "IMAGE_VALID"
+    "imageStatus": "IMAGE_VALID",
+    "onModel": true
   }
 ];

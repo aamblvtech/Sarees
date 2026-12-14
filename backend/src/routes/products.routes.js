@@ -10,6 +10,7 @@ const router = express.Router();
 const FASHION_CATEGORIES = [
   { id: 0, slug: 'all', name: 'All Garments', key: 'all', description: 'Complete luxury fashion archive calibrated for virtual try-on' },
   { id: 1, slug: 'sarees', name: 'Sarees', key: 'sarees', description: 'Curated heritage sarees and handloom weaves' },
+  { id: 13, slug: 'blouses', name: 'Saree Blouses', key: 'blouses', description: 'Hand-embroidered maggam, zardozi, and designer silk saree blouses' },
   { id: 5, slug: 'shirts', name: 'Shirts & Tops', key: 'shirts', description: 'Tailored shirts, silk blouses, and luxury tops' },
   { id: 6, slug: 'jeans', name: 'Jeans & Denim', key: 'jeans', description: 'Selvedge denim, wide-leg, and contemporary jeans' },
   { id: 21, slug: 'dresses', name: 'Dresses & Gowns', key: 'dresses', description: 'Evening gowns, maxi dresses, and cocktail wear' },
@@ -56,6 +57,7 @@ const NAVIGATION_SUBCATEGORIES = {
   'womens-wear': [
     { slug: 'all', name: "All Women's Wear" },
     { slug: 'sarees', name: 'Sarees' },
+    { slug: 'designer_blouses', name: 'Saree Blouses' },
     { slug: 'silk_sarees', name: 'Silk Sarees' },
     { slug: 'cotton_sarees', name: 'Cotton Sarees' },
     { slug: 'banarasi_sarees', name: 'Banarasi Sarees' },
@@ -170,6 +172,7 @@ router.get('/categories', async (req, res) => {
         COUNT(*)::int AS total,
         -- Department counts
         COUNT(CASE WHEN category_id = 1 OR garment_type = 'saree' OR subcategory ILIKE '%saree%' THEN 1 END)::int AS sarees,
+        COUNT(CASE WHEN category_id = 13 OR subcategory = 'designer_blouses' OR name ILIKE '%blouse%' THEN 1 END)::int AS blouses,
         COUNT(CASE WHEN category_id = 5 OR subcategory ILIKE '%shirt%' OR subcategory ILIKE '%blouse%' OR name ILIKE '%shirt%' OR name ILIKE '%blouse%' THEN 1 END)::int AS shirts,
         COUNT(CASE WHEN category_id = 6 OR subcategory ILIKE '%jean%' OR subcategory ILIKE '%denim%' THEN 1 END)::int AS jeans,
         COUNT(CASE WHEN subcategory IN ('gowns', 'maxi_dresses', 'evening_dresses', 'party_wear_dresses', 'casual_dresses', 'mini_dresses') OR garment_type = 'dress' OR subcategory ILIKE '%dress%' OR subcategory ILIKE '%gown%' OR name ILIKE '%gown%' OR name ILIKE '%dress%' THEN 1 END)::int AS dresses,
@@ -184,9 +187,9 @@ router.get('/categories', async (req, res) => {
         COUNT(CASE WHEN category_id = 11 OR (gender = 'men' AND (subcategory IN ('mens_kurtas', 'nehru_jackets', 'traditional_waistcoats', 'sherwani_outfits', 'kurta_pyjama_sets', 'indo_western'))) THEN 1 END)::int AS "mensTraditionalDept2",
         COUNT(CASE WHEN category_id = 12 OR (gender = 'men' AND (category_id IN (5, 6, 7, 8) OR subcategory IN ('polo_t_shirts', 'shorts', 'hoodies', 'jackets', 'shirts', 'jeans', 'trousers', 'blazers', 'suits'))) THEN 1 END)::int AS "mensWesternDept",
         -- Main Navigation Tab counts
-        COUNT(CASE WHEN gender = 'women' OR category_id IN (1, 2, 9, 10) THEN 1 END)::int AS "womensWear",
+        COUNT(CASE WHEN gender = 'women' OR category_id IN (1, 2, 9, 10, 13) THEN 1 END)::int AS "womensWear",
         COUNT(CASE WHEN gender = 'men' OR category_id IN (3, 11, 12) THEN 1 END)::int AS "mensWear",
-        COUNT(CASE WHEN category_id IN (1, 9, 11) OR garment_type = 'saree' OR subcategory IN ('sarees', 'silk_sarees', 'cotton_sarees', 'banarasi_sarees', 'kanjivaram_sarees', 'paithani_sarees', 'lehengas', 'lehenga_choli', 'anarkali_suits', 'salwar_suits', 'salwar_kameez', 'churidar_sets', 'kurtis', 'kurti_pant_sets', 'ethnic_gowns', 'dupattas', 'mens_kurtas', 'kurta_pyjama_sets', 'sherwanis', 'sherwani_outfits', 'dhoti_sets', 'nehru_jackets', 'traditional_waistcoats', 'indo_western', 'traditional_outfits') OR subcategory ILIKE '%saree%' OR subcategory ILIKE '%kurta%' OR subcategory ILIKE '%sherwani%' THEN 1 END)::int AS "traditionalWear",
+        COUNT(CASE WHEN category_id IN (1, 9, 11, 13) OR garment_type = 'saree' OR subcategory IN ('sarees', 'silk_sarees', 'cotton_sarees', 'banarasi_sarees', 'kanjivaram_sarees', 'paithani_sarees', 'designer_blouses', 'lehengas', 'lehenga_choli', 'anarkali_suits', 'salwar_suits', 'salwar_kameez', 'churidar_sets', 'kurtis', 'kurti_pant_sets', 'ethnic_gowns', 'dupattas', 'mens_kurtas', 'kurta_pyjama_sets', 'sherwanis', 'sherwani_outfits', 'dhoti_sets', 'nehru_jackets', 'traditional_waistcoats', 'indo_western', 'traditional_outfits') OR subcategory ILIKE '%saree%' OR subcategory ILIKE '%kurta%' OR subcategory ILIKE '%sherwani%' THEN 1 END)::int AS "traditionalWear",
         COUNT(CASE WHEN category_id IN (5, 6, 7, 8, 10, 12) OR subcategory IN ('dresses', 'maxi_dresses', 'midi_dresses', 'mini_dresses', 'evening_dresses', 'party_wear_dresses', 'casual_dresses', 'tops', 'shirts', 'oxford_shirts', 'formal_shirts', 'linen_shirts', 'silk_blouses', 'casual_shirts', 'resort_shirts', 't_shirts', 'polo_t_shirts', 'jeans', 'selvedge_jeans', 'baggy_jeans', 'wide_leg_jeans', 'straight_jeans', 'carpenter_jeans', 'trousers', 'formal_trousers', 'casual_trousers', 'pleated_trousers', 'baggy_chinos', 'palazzo_pants', 'cargo_pants', 'balloon_trousers', 'skirts', 'jumpsuits', 'coord_sets', 'western_coord_sets', 'blazers', 'jackets', 'suits', 'formal_suits', 'blazer_trouser_sets', 'tuxedos', 'three_piece_suits', 'hoodies', 'sweatshirts', 'shorts') THEN 1 END)::int AS "westernWear"
       FROM products
       WHERE is_active = true AND COALESCE(approval_status, 'APPROVED') IN ('APPROVED', 'AI_READY')
@@ -268,6 +271,8 @@ router.get('/products', async (req, res) => {
         whereClauses.push("(p.category_id = 12 OR (p.gender = 'men' AND (p.category_id IN (5, 6, 7, 8) OR p.subcategory IN ('polo_t_shirts', 'shorts', 'hoodies', 'jackets', 'shirts', 'jeans', 'trousers', 'blazers', 'suits', 'casual_shirts', 'formal_shirts', 't_shirts', 'sweatshirts'))))");
       } else if (catKey === 'sarees') {
         whereClauses.push("(p.category_id = 1 OR p.garment_type = 'saree' OR p.subcategory ILIKE '%saree%')");
+      } else if (catKey === 'blouses' || catKey === 'saree blouses' || catKey === 'saree-blouses' || catKey === 'designer_blouses') {
+        whereClauses.push("(p.category_id = 13 OR p.subcategory = 'designer_blouses' OR p.name ILIKE '%blouse%')");
       } else if (catKey === 'shirts' || catKey === 'shirts & tops' || catKey === 'shirts-and-tops') {
         whereClauses.push("(p.category_id = 5 OR p.subcategory ILIKE '%shirt%' OR p.subcategory ILIKE '%blouse%' OR p.name ILIKE '%shirt%' OR p.name ILIKE '%blouse%')");
       } else if (catKey === 'jeans' || catKey === 'jeans & denim' || catKey === 'jeans-and-denim') {
@@ -389,6 +394,7 @@ router.get('/products', async (req, res) => {
         p.is_featured AS "isFeatured",
         p.is_active AS "isActive",
         p.color,
+        p.on_model AS "onModel",
         p.needs_admin_review AS "needsAdminReview",
         p.discount_percent AS "discountPercent",
         p.image_width AS "imageWidth",
@@ -508,6 +514,7 @@ router.get('/products/:id', async (req, res) => {
         p.is_featured AS "isFeatured",
         p.is_active AS "isActive",
         p.color,
+        p.on_model AS "onModel",
         p.needs_admin_review AS "needsAdminReview",
         p.discount_percent AS "discountPercent",
         p.image_width AS "imageWidth",

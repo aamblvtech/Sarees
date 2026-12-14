@@ -112,6 +112,9 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
       status = 'disabled';
     }
 
+    const defaultRes = this.resolveOutputResolution();
+    const is2k = defaultRes === '2k';
+
     return {
       provider: 'genlook_tryon_v1',
       model: 'Genlook Official Virtual Try-On API (v1)',
@@ -122,12 +125,49 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
       available: !!this.apiKey,
       status,
       creditBalance: this.cachedCredits,
-      resolution: 'default (1200px standard)',
+      defaultResolution: defaultRes,
+      supportedResolutions: ['default', '2k'],
+      resolution: is2k ? '2k (~4MP, 2048px high clarity)' : 'default (1200px standard)',
       pricingInfo: isMock
         ? 'Genlook Mock Mode Active: 0 credits consumed. Requests verified with official API mock mode.'
-        : 'Genlook Real AI Active: 1 credit per generation on standard resolution.',
+        : (is2k
+            ? 'Genlook Real AI Active: High-Clarity 2K default (2 credits/gen) or Standard 1200px (1 credit/gen).'
+            : 'Genlook Real AI Active: 1 credit per generation on standard resolution (2 credits for 2K).'),
       docsUrl: 'https://genlook.app/docs/tryon-api/introduction'
     };
+  }
+
+  /**
+   * Resolve Genlook output resolution ('default' | '2k')
+   */
+  resolveOutputResolution(requested) {
+    const raw = (requested || process.env.GENLOOK_OUTPUT_RESOLUTION || 'default').toString().trim().toLowerCase();
+    return raw === '2k' ? '2k' : 'default';
+  }
+
+  /**
+   * Upgrade supported CDN image URLs (e.g. Unsplash) to higher resolution/quality
+   * so Genlook extracts crisp weave, border, and embroidery details.
+   */
+  enhanceRemoteImageUrl(url) {
+    if (!url || typeof url !== 'string') return url;
+    if (process.env.NODE_ENV === 'test' || this.isMockMode) return url;
+    try {
+      const parsed = new URL(url);
+      if (parsed.hostname.includes('images.unsplash.com')) {
+        const w = parseInt(parsed.searchParams.get('w') || '0', 10);
+        const q = parseInt(parsed.searchParams.get('q') || '0', 10);
+        if (w === 1200 || w === 1600) {
+          parsed.searchParams.set('w', '2400');
+          if (q < 95) parsed.searchParams.set('q', '95');
+          if (!parsed.searchParams.has('auto')) parsed.searchParams.set('auto', 'format');
+          return parsed.toString();
+        }
+      }
+    } catch {
+      // keep original URL
+    }
+    return url;
   }
 
   /**
@@ -347,9 +387,8 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
    * Official Genlook Multipart Garment Preparation
    * Prepares binary file payload and assigns unique fileKey for try-on submission.
    */
-  async prepareCustomGarmentMultipart(garmentInput) {
+  async prepareCustomGarmentMultipart(garmentInput, fileKey = 'garment_file_0') {
     const resolved = await this.resolveGarmentFile(garmentInput);
-    const fileKey = 'garment_file_0';
 
     if (!fileKey) {
       const err = new Error('Multipart workflow failed: missing fileKey identifier.');
@@ -371,6 +410,215 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
     };
   }
 
+  _classifyGarmentRole(garment = {}) {
+    const type = String(garment.garment_type || garment.garmentType || '').toLowerCase();
+    const sub = String(garment.subcategory || '').toLowerCase();
+    const slug = String(garment.category_slug || garment.categorySlug || '').toLowerCase();
+    const name = String(garment.name || garment.title || '').toLowerCase();
+
+    if (type === 'saree') {
+      return 'saree';
+    }
+    if (
+      slug === 'blouses' ||
+      sub.includes('blouse') ||
+      name.includes('blouse') ||
+      type === 'upper_body' ||
+      slug === 'shirts'
+    ) {
+      return 'blouse';
+    }
+    if (slug.includes('saree') || sub.includes('saree') || name.includes('saree')) {
+      return 'saree';
+    }
+    return 'other';
+  }
+
+  _assertCompatibleGarment(garment) {
+    if (
+      garment?.tryon_compatibility === 'needs_image_replacement' ||
+      garment?.tryonCompatibility === 'needs_image_replacement'
+    ) {
+      const err = new Error('Product image is too small for try-on. Minimum size is 250x250px.');
+      err.code = 'GARMENT_IMAGE_TOO_SMALL';
+      err.status = 400;
+      throw err;
+    }
+  }
+
+  async _ensureSufficientCredits({ isMock, productCount, resolution, explicitResolution }) {
+    let resolvedResolution = this.resolveOutputResolution(resolution || explicitResolution);
+    let requiredCredits = (productCount >= 2 ? 2 : 1) + (resolvedResolution === '2k' ? 1 : 0);
+
+    if (isMock) {
+      return { resolvedResolution, requiredCredits };
+    }
+
+    const minCredits = productCount >= 2 ? 2 : 1;
+    const balance = await this.getCreditBalance();
+    if (balance !== null && balance < minCredits) {
+      const error = new Error(
+        `Insufficient Genlook credits (Current balance: ${balance}). At least ${minCredits} credit${minCredits > 1 ? 's are' : ' is'} required for this try-on.`
+      );
+      error.name = 'InsufficientCreditsError';
+      error.code = 'INSUFFICIENT_CREDITS';
+      error.status = 402;
+      throw error;
+    }
+
+    // Graceful fallback from 2K to standard 1200px only when resolution wasn't explicitly requested
+    if (balance !== null && balance === minCredits && resolvedResolution === '2k' && !resolution && !explicitResolution) {
+      resolvedResolution = 'default';
+      requiredCredits = minCredits;
+    } else if (balance !== null && balance < requiredCredits) {
+      const error = new Error(
+        `Insufficient Genlook credits for 2K clarity (Current balance: ${balance}, required: ${requiredCredits}). Switch to Standard (1200px) or top up credits.`
+      );
+      error.name = 'InsufficientCreditsError';
+      error.code = 'INSUFFICIENT_CREDITS';
+      error.status = 402;
+      throw error;
+    }
+
+    return { resolvedResolution, requiredCredits };
+  }
+
+  async _buildProductSubmissionEntry({
+    garment,
+    garmentImageUrl,
+    garmentDescription,
+    productId,
+    customGarmentFilename,
+    idx = 0,
+    pairingOptions = {},
+    filesPayload
+  }) {
+    const resolvedProductId = (garment && garment.id) || productId || `garment-${idx + 1}`;
+    const rawSlug = (garment && garment.slug) ? garment.slug : `prod-${resolvedProductId}`;
+    const title = (garment && garment.name) || 'VESTRA Luxury Apparel';
+    const imageUrl = garmentImageUrl || garment?.image_url || garment?.imageUrl;
+
+    const detailedPrompt = garmentPromptGenerator.generatePrompt(
+      garment || { name: title, description: garmentDescription },
+      pairingOptions
+    );
+
+    const isLocalOrPrivate = !this.isRemotePublicUrl(imageUrl);
+    const isCustomGarment = Boolean(customGarmentFilename || isLocalOrPrivate);
+
+    // Preserve explicit flat-lay vs on-model classification to prevent blurred weave or extra limbs
+    const isExplicitFlatLay = Boolean(
+      garment?.is_flat_lay ||
+      garment?.isFlatLay ||
+      garment?.on_model === false ||
+      garment?.on_model === 'false'
+    );
+    const defaultOnModel = isExplicitFlatLay ? 'false' : 'true';
+
+    let productImageSource;
+    const productImages = [];
+
+    if (isCustomGarment) {
+      const garmentFileTarget = customGarmentFilename || imageUrl;
+      const fileKey = `garment_file_${idx}`;
+      const multipart = await this.prepareCustomGarmentMultipart(garmentFileTarget, fileKey);
+
+      productImageSource = { fileKey: multipart.fileKey };
+      filesPayload[multipart.fileKey] = multipart.file;
+
+      const multipartOnModel = customGarmentFilename
+        ? (garment?.on_model !== undefined ? String(garment.on_model) : 'false')
+        : defaultOnModel;
+
+      productImages.push({
+        source: productImageSource,
+        classifications: {
+          orientation: 'front',
+          on_model: multipartOnModel
+        }
+      });
+    } else {
+      if (!this.isRemotePublicUrl(imageUrl)) {
+        throw new Error(
+          `Security Notice: Cannot transmit private URL '${imageUrl}' to Genlook cloud. Only public HTTPS URLs or multipart uploads are permitted.`
+        );
+      }
+
+      const highResGarmentUrl = this.enhanceRemoteImageUrl(imageUrl);
+      productImageSource = { url: highResGarmentUrl };
+
+      const candidateList = [];
+      const matchingPrimaryMeta = Array.isArray(garment?.images)
+        ? garment.images.find(item => {
+            const itemUrl = typeof item === 'string' ? item : item?.url;
+            return itemUrl && itemUrl.split('?')[0] === imageUrl.split('?')[0];
+          })
+        : null;
+
+      candidateList.push({
+        url: highResGarmentUrl,
+        orientation: (typeof matchingPrimaryMeta === 'object' && matchingPrimaryMeta?.orientation) || 'front',
+        on_model: (typeof matchingPrimaryMeta === 'object' && matchingPrimaryMeta?.on_model !== undefined)
+          ? String(matchingPrimaryMeta.on_model)
+          : defaultOnModel
+      });
+
+      if (Array.isArray(garment?.images)) {
+        for (const item of garment.images) {
+          const itemUrl = typeof item === 'string' ? item : item?.url;
+          const enhancedItemUrl = this.enhanceRemoteImageUrl(itemUrl);
+          if (enhancedItemUrl && this.isRemotePublicUrl(enhancedItemUrl) && !candidateList.some(c => c.url.split('?')[0] === enhancedItemUrl.split('?')[0])) {
+            candidateList.push({
+              url: enhancedItemUrl,
+              orientation: (typeof item === 'object' && item.orientation) || 'front',
+              on_model: (typeof item === 'object' && item.on_model !== undefined) ? String(item.on_model) : defaultOnModel
+            });
+          }
+        }
+      }
+
+      for (const c of candidateList) {
+        productImages.push({
+          source: { url: c.url },
+          classifications: {
+            orientation: c.orientation,
+            on_model: c.on_model
+          }
+        });
+      }
+    }
+
+    const onModelSig = productImages.map(p => p.classifications?.on_model).join(',');
+    const pairSig = pairingOptions?.pairedWithSaree ? 'paired_saree' : pairingOptions?.pairedWithBlouse ? 'paired_blouse' : '';
+    const versionBasis = `${imageUrl}|${title}|${detailedPrompt}|${onModelSig}|${pairSig}|${garment?.updated_at || garment?.updatedAt || 'v4'}`;
+    const versionHash = crypto.createHash('md5').update(versionBasis).digest('hex').slice(0, 8);
+    const externalId = `vestra-${rawSlug}-v${versionHash}`;
+
+    return {
+      product: {
+        externalId,
+        title,
+        description: detailedPrompt.slice(0, 480),
+        images: productImages
+      },
+      externalId,
+      usedMultipart: isCustomGarment,
+      garmentFileKey: isCustomGarment ? productImageSource.fileKey : null
+    };
+  }
+
+  _assertRemotePayloadIntegrity(payload) {
+    for (const prod of payload.products || []) {
+      for (const img of prod.images || []) {
+        if (img.source?.url && !this.isRemotePublicUrl(img.source.url)) {
+          throw new Error(
+            `Integrity Check Failed: Attempted to transmit localhost or private URL '${img.source.url}' to Genlook. Garment must use multipart fileKey.`
+          );
+        }
+      }
+    }
+  }
+
   /**
    * Upload customer photograph to Genlook and obtain imageId
    */
@@ -379,14 +627,14 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
       throw new Error('Genlook API client is not initialized. Check GENLOOK_API_KEY in backend/.env.');
     }
 
-    const { buffer, mimeType } = await this.resolveImageBuffer(userPhotoUrl);
-
-    // Validate size and resolution
-    if (buffer.length > 15 * 1024 * 1024) {
-      throw new Error('Customer photo exceeds Genlook maximum upload size of 15MB.');
-    }
-
     try {
+      const { buffer, mimeType } = await this.resolveImageBuffer(userPhotoUrl);
+
+      // Validate size and resolution
+      if (buffer.length > 15 * 1024 * 1024) {
+        throw new Error('Customer photo exceeds Genlook maximum upload size of 15MB.');
+      }
+
       // CRITICAL IDENTITY & PROPORTION PRESERVATION:
       // Pass crop: false so Genlook does NOT apply its default 4:5 center crop.
       // Preserves original camera framing, background, body proportions, posture, hands, and feet.
@@ -402,7 +650,7 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
         imageUrl: uploadResp.imageUrl
       };
     } catch (err) {
-      if (this.isMockMode) {
+      if (this.isMockMode && !String(err?.message || '').includes('15MB')) {
         return {
           imageId: `mock_img_${Date.now()}`,
           imageUrl: userPhotoUrl
@@ -465,7 +713,9 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
     productId,
     garmentDescription,
     category,
-    externalUserId
+    externalUserId,
+    resolution,
+    options = {}
   }) {
     if (!this.apiKey) {
       throw new Error('GENLOOK_API_KEY is not configured in backend/.env.');
@@ -483,27 +733,14 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
     }
 
     // Verify garment compatibility and image resolution requirements
-    if (
-      garment?.tryon_compatibility === 'needs_image_replacement' ||
-      garment?.tryonCompatibility === 'needs_image_replacement'
-    ) {
-      const err = new Error('Product image is too small for try-on. Minimum size is 250x250px.');
-      err.code = 'GARMENT_IMAGE_TOO_SMALL';
-      err.status = 400;
-      throw err;
-    }
+    this._assertCompatibleGarment(garment);
 
-    // In Real AI Mode, verify available credit balance before submitting
-    if (!isMock) {
-      const balance = await this.getCreditBalance();
-      if (balance !== null && balance < 1) {
-        const error = new Error(`Insufficient Genlook credits (Current balance: ${balance}). Exactly 1 credit is required for standard try-on.`);
-        error.name = 'InsufficientCreditsError';
-        error.code = 'INSUFFICIENT_CREDITS';
-        error.status = 402;
-        throw error;
-      }
-    }
+    const { resolvedResolution, requiredCredits } = await this._ensureSufficientCredits({
+      isMock,
+      productCount: 1,
+      resolution,
+      explicitResolution: options?.resolution
+    });
 
     // 1. Resolve customer imageId (Reuses cached image ID to eliminate redundant upload delay)
     const resolvedUserId = externalUserId || `vestra_user_${Date.now()}`;
@@ -515,114 +752,24 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
       console.log(`[Genlook Adapter: Performance Win] Using pre-resolved customer image ID: ${imageId}`);
     }
 
-    // 2. Prepare structured description and versioned externalId
-    const resolvedProductId = (garment && garment.id) || productId || 'garment-1';
-    const rawSlug = (garment && garment.slug) ? garment.slug : `prod-${resolvedProductId}`;
-    const title = (garment && garment.name) || 'VESTRA Luxury Apparel';
-    
-    // Generate domain-accurate prompt using actual garment attributes
-    const detailedPrompt = garmentPromptGenerator.generatePrompt(garment || { name: title, description: garmentDescription });
-
-    // 3. Determine garment image source strategy:
-    // If custom garment or garment URL is local/private (e.g. localhost/127.0.0.1/filename):
-    // Use official Genlook multipart file-upload workflow with fileKey.
-    // If public HTTPS URL: pass url directly.
-    const isLocalOrPrivate = !this.isRemotePublicUrl(garmentImageUrl);
-    const isCustomGarment = Boolean(customGarmentFilename || isLocalOrPrivate);
-
-    let productImageSource;
-    let filesPayload = null;
-    let productImages = [];
-
-    if (isCustomGarment) {
-      // Resolve the uploaded garment file from backend storage
-      const garmentFileTarget = customGarmentFilename || garmentImageUrl;
-      const multipart = await this.prepareCustomGarmentMultipart(garmentFileTarget);
-
-      productImageSource = {
-        fileKey: multipart.fileKey
-      };
-
-      filesPayload = {
-        [multipart.fileKey]: multipart.file
-      };
-
-      productImages.push({
-        source: productImageSource,
-        classifications: {
-          orientation: 'front',
-          on_model: 'false'
-        }
-      });
-    } else {
-      // Validate that the remote URL is a legitimate public URL
-      if (!this.isRemotePublicUrl(garmentImageUrl)) {
-        throw new Error(
-          `Security Notice: Cannot transmit private URL '${garmentImageUrl}' to Genlook cloud. Only public HTTPS URLs or multipart uploads are permitted.`
-        );
-      }
-
-      productImageSource = {
-        url: garmentImageUrl
-      };
-
-      // Support multi-image inputs (front, back, on-model) where available in catalogue
-      // Note: If garment is a flat-lay or unstitched saree without a human model, pass on_model: 'false'
-      // to prevent Genlook human parser from confusing source model limbs with customer limbs (causes 3 hands).
-      const defaultOnModel = (garment?.garment_type === 'saree' || garment?.garmentType === 'saree' || garment?.is_flat_lay || garment?.on_model === false || garment?.on_model === 'false')
-        ? 'false'
-        : (garment?.on_model !== undefined ? String(garment.on_model) : 'true');
-
-      const candidateList = [];
-      candidateList.push({
-        url: garmentImageUrl,
-        orientation: 'front',
-        on_model: defaultOnModel
-      });
-
-      if (Array.isArray(garment?.images)) {
-        for (const item of garment.images) {
-          const itemUrl = typeof item === 'string' ? item : item?.url;
-          if (itemUrl && this.isRemotePublicUrl(itemUrl) && !candidateList.some(c => c.url === itemUrl)) {
-            candidateList.push({
-              url: itemUrl,
-              orientation: (typeof item === 'object' && item.orientation) || 'front',
-              on_model: (typeof item === 'object' && item.on_model !== undefined) ? String(item.on_model) : defaultOnModel
-            });
-          }
-        }
-      }
-
-      // Convert candidates to Genlook ProductImage shape
-      for (const c of candidateList) {
-        productImages.push({
-          source: { url: c.url },
-          classifications: {
-            orientation: c.orientation,
-            on_model: c.on_model
-          }
-        });
-      }
-    }
-
-    // CRITICAL CACHE INVALIDATION & VERSIONING:
-    // Generate deterministic hash of image URL, title, and prompt so any catalogue
-    // update creates a fresh, unpolluted externalId in Genlook cloud.
-    const versionBasis = `${garmentImageUrl}|${title}|${detailedPrompt}|${garment?.updated_at || garment?.updatedAt || 'v1'}`;
-    const versionHash = crypto.createHash('md5').update(versionBasis).digest('hex').slice(0, 8);
-    const externalId = `vestra-${rawSlug}-v${versionHash}`;
+    // 2. Prepare product submission entry (handles both multipart local files and public URLs)
+    const filesMap = {};
+    const entry = await this._buildProductSubmissionEntry({
+      garment,
+      garmentImageUrl,
+      garmentDescription,
+      productId,
+      customGarmentFilename,
+      idx: 0,
+      pairingOptions: options?.pairingOptions || {},
+      filesPayload: filesMap
+    });
+    const filesPayload = Object.keys(filesMap).length > 0 ? filesMap : null;
 
     // Build try-on payload adhering to official Genlook OpenAPI / SDK schema
     const payload = {
       mock: isMock,
-      products: [
-        {
-          externalId,
-          title,
-          description: detailedPrompt.slice(0, 480),
-          images: productImages
-        }
-      ],
+      products: [entry.product],
       person: {
         image: {
           source: {
@@ -632,30 +779,18 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
       },
       externalUserId: resolvedUserId,
       output: {
-        resolution: 'default', // Standard resolution: 1 credit (no 2K)
+        resolution: resolvedResolution,
         watermark: false,
         aiLabel: true,
         keepForDays: 7
       }
     };
 
-    // Attach multipart files if present
     if (filesPayload) {
       payload.files = filesPayload;
     }
 
-    // STRICT INTEGRITY CHECK: Never allow any localhost / 127.0.0.1 / local path in outgoing payload URLs
-    for (const prod of payload.products || []) {
-      for (const img of prod.images || []) {
-        if (img.source?.url) {
-          if (!this.isRemotePublicUrl(img.source.url)) {
-            throw new Error(
-              `Integrity Check Failed: Attempted to transmit localhost or private URL '${img.source.url}' to Genlook. Garment must use multipart fileKey.`
-            );
-          }
-        }
-      }
-    }
+    this._assertRemotePayloadIntegrity(payload);
 
     try {
       const response = await this.client.tryOn.create(payload);
@@ -665,11 +800,13 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
         customerImageId: imageId,
         status: (response.status || 'pending').toLowerCase(),
         isMock,
+        resolution: resolvedResolution,
+        creditsUsed: isMock ? 0 : requiredCredits,
         output: response.output,
         resultImageUrl: response.resultImageUrl,
-        productExternalId: response.productExternalId || externalId,
-        usedMultipart: isCustomGarment,
-        garmentFileKey: isCustomGarment ? productImageSource.fileKey : null
+        productExternalId: response.productExternalId || entry.externalId,
+        usedMultipart: entry.usedMultipart,
+        garmentFileKey: entry.garmentFileKey
       };
     } catch (err) {
       if (this.isMockMode) {
@@ -681,12 +818,159 @@ export class GenlookTryOnAdapter extends BaseTryOnAdapter {
           isMock: true,
           output: [mockResultImg],
           resultImageUrl: mockResultImg,
-          productExternalId: externalId,
-          usedMultipart: isCustomGarment,
-          garmentFileKey: isCustomGarment ? productImageSource.fileKey : null
+          productExternalId: entry.externalId,
+          usedMultipart: entry.usedMultipart,
+          garmentFileKey: entry.garmentFileKey
         };
       }
-      this.handleGenlookError(err, isCustomGarment ? 'Custom Garment Multipart Try-On submission' : 'Catalogue Try-On submission');
+      this.handleGenlookError(err, entry.usedMultipart ? 'Custom Garment Multipart Try-On submission' : 'Catalogue Try-On submission');
+    }
+  }
+
+  /**
+   * Multi-product Virtual Try-On (e.g., Designer Blouse + Kanjivaram Saree in one generation)
+   */
+  async submitCombinedTryOnJob({
+    userPhotoUrl,
+    customerImageId,
+    garments = [],
+    resolution,
+    externalUserId,
+    options = {}
+  }) {
+    if (!this.client) {
+      throw new Error('Genlook client failed to initialize.');
+    }
+
+    if (!Array.isArray(garments) || garments.length < 2 || garments.length > 4) {
+      const err = new Error('Combined try-on requires between 2 and 4 garments (e.g., 1 Blouse + 1 Saree).');
+      err.code = 'INVALID_COMBINED_GARMENTS';
+      err.status = 400;
+      throw err;
+    }
+
+    const isMock = this.isMockMode;
+    if (!isMock && !this.isEnabled) {
+      throw new Error(
+        'Genlook Real AI mode is disabled (GENLOOK_ENABLED=false). To enable real generations with credits, set GENLOOK_ENABLED=true and GENLOOK_MOCK=false.'
+      );
+    }
+
+    for (const g of garments) {
+      this._assertCompatibleGarment(g);
+    }
+
+    const { resolvedResolution, requiredCredits } = await this._ensureSufficientCredits({
+      isMock,
+      productCount: garments.length,
+      resolution,
+      explicitResolution: options?.resolution
+    });
+
+    const resolvedUserId = externalUserId || `vestra_user_${Date.now()}`;
+    const imageId = customerImageId || await this.getOrUploadCustomerImage(userPhotoUrl, resolvedUserId);
+
+    // Order upper-body blouse before saree so Genlook layers saree drape naturally over the blouse
+    const rolePriority = { blouse: 0, other: 1, saree: 2 };
+    const orderedGarments = [...garments].sort(
+      (a, b) => rolePriority[this._classifyGarmentRole(a)] - rolePriority[this._classifyGarmentRole(b)]
+    );
+
+    const blouseGarment = orderedGarments.find(g => this._classifyGarmentRole(g) === 'blouse') || null;
+    const sareeGarment = orderedGarments.find(g => this._classifyGarmentRole(g) === 'saree') || null;
+
+    const filesMap = {};
+    const entries = [];
+
+    for (let idx = 0; idx < orderedGarments.length; idx++) {
+      const g = orderedGarments[idx];
+      const role = this._classifyGarmentRole(g);
+      const pairingOptions = {};
+
+      if (role === 'blouse' && sareeGarment) {
+        pairingOptions.pairedWithSaree = true;
+        pairingOptions.pairedSareeTitle = sareeGarment.name;
+      } else if (role === 'saree' && blouseGarment) {
+        pairingOptions.pairedWithBlouse = true;
+        pairingOptions.pairedBlouseTitle = blouseGarment.name;
+        pairingOptions.pairedBlouseDesc = blouseGarment.description;
+        pairingOptions.pairedBlouseColor = blouseGarment.color;
+      }
+
+      const entry = await this._buildProductSubmissionEntry({
+        garment: g,
+        garmentImageUrl: g.image_url || g.imageUrl,
+        garmentDescription: g.description,
+        productId: g.id,
+        customGarmentFilename: g.customGarmentFilename,
+        idx,
+        pairingOptions,
+        filesPayload: filesMap
+      });
+      entries.push(entry);
+    }
+
+    const filesPayload = Object.keys(filesMap).length > 0 ? filesMap : null;
+
+    const payload = {
+      mock: isMock,
+      products: entries.map(e => e.product),
+      person: {
+        image: {
+          source: {
+            id: imageId
+          }
+        }
+      },
+      externalUserId: resolvedUserId,
+      output: {
+        resolution: resolvedResolution,
+        watermark: false,
+        aiLabel: true,
+        keepForDays: 7
+      }
+    };
+
+    if (filesPayload) {
+      payload.files = filesPayload;
+    }
+
+    this._assertRemotePayloadIntegrity(payload);
+
+    try {
+      const response = await this.client.tryOn.create(payload);
+
+      return {
+        providerJobId: response.generationId,
+        customerImageId: imageId,
+        status: (response.status || 'pending').toLowerCase(),
+        isMock,
+        resolution: resolvedResolution,
+        creditsUsed: isMock ? 0 : requiredCredits,
+        output: response.output,
+        resultImageUrl: response.resultImageUrl,
+        productExternalId: response.productExternalId || entries[0].externalId,
+        productExternalIds: response.productExternalIds || entries.map(e => e.externalId),
+        usedMultipart: entries.some(e => e.usedMultipart)
+      };
+    } catch (err) {
+      if (this.isMockMode) {
+        const mockResultImg = `https://images.unsplash.com/mock-tryon-combined-${Date.now()}.jpg`;
+        return {
+          providerJobId: `mock_gen_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+          customerImageId: imageId,
+          status: 'completed',
+          isMock: true,
+          resolution: resolvedResolution,
+          creditsUsed: 0,
+          output: [mockResultImg],
+          resultImageUrl: mockResultImg,
+          productExternalId: entries[0].externalId,
+          productExternalIds: entries.map(e => e.externalId),
+          usedMultipart: entries.some(e => e.usedMultipart)
+        };
+      }
+      this.handleGenlookError(err, 'Combined Blouse + Saree Try-On submission');
     }
   }
 

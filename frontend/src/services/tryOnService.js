@@ -145,7 +145,8 @@ export const tryOnService = {
     customerImageId,
     selectedSize = 'M',
     fitPreference = 'tailored',
-    category
+    category,
+    resolution
   }) {
     const response = await apiClient.post('/tryon/jobs', {
       productId,
@@ -162,7 +163,8 @@ export const tryOnService = {
       customerImageId,
       selectedSize,
       fitPreference,
-      category
+      category,
+      resolution
     });
     return response.data;
   },
@@ -180,7 +182,8 @@ export const tryOnService = {
     sessionId,
     customerSessionId,
     selectedSize = 'M',
-    fitPreference = 'tailored'
+    fitPreference = 'tailored',
+    resolution
   }) {
     const response = await apiClient.post('/tryon/batch-jobs', {
       productIds,
@@ -191,7 +194,38 @@ export const tryOnService = {
       sessionId,
       customerSessionId,
       selectedSize,
-      fitPreference
+      fitPreference,
+      resolution
+    });
+    return response.data;
+  },
+
+  /**
+   * Combine 2–4 garments (e.g., 1 Designer Blouse + 1 Saree) in one Genlook generation
+   */
+  async createCombinedTryOnJob({
+    productIds = [],
+    customGarments = [],
+    userPhotoUrl,
+    userPhotoFilename,
+    customerImageId,
+    sessionId,
+    customerSessionId,
+    selectedSize = 'M',
+    fitPreference = 'tailored',
+    resolution
+  }) {
+    const response = await apiClient.post('/tryon/combine-jobs', {
+      productIds,
+      customGarments,
+      userPhotoUrl,
+      userPhotoFilename,
+      customerImageId,
+      sessionId,
+      customerSessionId,
+      selectedSize,
+      fitPreference,
+      resolution
     });
     return response.data;
   },

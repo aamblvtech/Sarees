@@ -17,6 +17,53 @@ const __dirname = path.dirname(__filename);
 
 const router = express.Router();
 
+// Two-stage pre-drape tracker + cache for folded sarees (on_model: false) paired with a blouse
+const foldedPairPipelines = new Map();
+const drapedSareeCache = new Map();
+
+function sanitizeCustomGarmentTitle(rawName, role) {
+  const cleaned = String(rawName || '').trim();
+  const looksGeneric = !cleaned || /^(download|image|img|photo|whatsapp|screenshot|untitled|webcam)(\s|\(|_|-|\d|$)/i.test(cleaned);
+  if (!looksGeneric) return cleaned;
+  return role === 'saree' ? 'Handloom Zari Silk Saree' : role === 'blouse' ? 'Embroidered Designer Saree Blouse' : 'Custom Designer Garment';
+}
+
+function buildDrapedSareeSpec(sareeGarment, drapedUrl) {
+  return {
+    ...sareeGarment,
+    image_url: drapedUrl,
+    primary_image_url: drapedUrl,
+    tryon_image_url: drapedUrl,
+    customGarmentFilename: null,
+    on_model: true,
+    images: [{ url: drapedUrl, orientation: 'front', on_model: 'true' }]
+  };
+}
+
+async function submitStage2CombinedAfterDrape(adapter, pipeline) {
+  const {
+    blouseGarment,
+    sareeGarment,
+    stage1ResultUrl,
+    userPhotoUrl,
+    userPhotoFilename,
+    customerImageId,
+    targetResolution,
+    fitPreference,
+    activeSessionId
+  } = pipeline;
+  const drapedSareeSpec = buildDrapedSareeSpec(sareeGarment, stage1ResultUrl);
+  return adapter.submitCombinedTryOnJob({
+    userPhotoUrl,
+    userPhotoFilename,
+    customerImageId,
+    garments: [blouseGarment, drapedSareeSpec],
+    resolution: targetResolution,
+    externalUserId: activeSessionId,
+    options: { fitPreference, resolution: targetResolution }
+  });
+}
+
 // Dedicated private uploads directories
 const customerUploadsDir = imageValidationService.getUploadsDir();
 const customGarmentsDir = imageValidationService.getCustomGarmentsDir();
@@ -405,7 +452,8 @@ export async function executeSingleTryOnJob({
   customerImageId,
   selectedSize = 'M',
   fitPreference = 'tailored',
-  category
+  category,
+  resolution
 }) {
   const activeSessionId = sessionId || customerSessionId || `sess_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
 
@@ -453,10 +501,10 @@ export async function executeSingleTryOnJob({
       }
 
       const prodResult = await query(
-        `SELECT p.id, p.sku, p.name, p.slug, p.description, p.category_id, p.subcategory,
+        `SELECT p.id, p.sku, p.name, p.slug, p.brand, p.color, p.description, p.category_id, p.subcategory,
                 p.gender, p.garment_type AS garment_type, p.tryon_compatibility,
                 p.primary_image_url, p.tryon_image_url, p.material, p.fit, p.care_instructions,
-                p.is_active, p.updated_at,
+                p.on_model, p.is_active, p.updated_at,
                 c.name AS category_name, c.slug AS category_slug
          FROM products p
          LEFT JOIN categories c ON p.category_id = c.id
@@ -561,6 +609,7 @@ export async function executeSingleTryOnJob({
       }
 
       // Fetch multiple views from product_images where available
+      const defaultOnModelFlag = garment.on_model === false ? 'false' : 'true';
       try {
         const imgRes = await query(
           `SELECT image_url, alt_text, is_primary, sort_order FROM product_images WHERE product_id = $1 ORDER BY is_primary DESC, sort_order ASC`,
@@ -570,14 +619,14 @@ export async function executeSingleTryOnJob({
           garment.images = imgRes.rows.map(r => ({
             url: r.image_url,
             orientation: r.alt_text?.toLowerCase().includes('back') ? 'back' : 'front',
-            on_model: 'true'
+            on_model: defaultOnModelFlag
           }));
         } else if (garment.primary_image_url) {
-          garment.images = [{ url: garment.primary_image_url, orientation: 'front', on_model: 'true' }];
+          garment.images = [{ url: garment.primary_image_url, orientation: 'front', on_model: defaultOnModelFlag }];
         }
       } catch (imgErr) {
         if (garment.primary_image_url) {
-          garment.images = [{ url: garment.primary_image_url, orientation: 'front', on_model: 'true' }];
+          garment.images = [{ url: garment.primary_image_url, orientation: 'front', on_model: defaultOnModelFlag }];
         }
       }
 
@@ -641,6 +690,11 @@ export async function executeSingleTryOnJob({
 
     console.log(`[TryOn Pipeline: Stage 7 Validated] Product ID: ${garment.id} | External ID: ${externalId} | Title: "${garment.name}" | Image URL: ${garmentImageUrl} | Image Hash: ${imageHash} | Category: ${garmentCategory} | Session ID: ${activeSessionId} | Job UUID: ${jobUuid}`);
 
+    const resolvedResolution = (resolution || process.env.GENLOOK_OUTPUT_RESOLUTION || 'default').toString().trim().toLowerCase() === '2k'
+      ? '2k'
+      : 'default';
+    const estimatedCredits = adapter.isMockMode ? 0 : (resolvedResolution === '2k' ? 2 : 1);
+
     // 3. Insert or update initial job record into PostgreSQL
     if (existingJobId) {
       await query(
@@ -676,7 +730,7 @@ export async function executeSingleTryOnJob({
           garmentCategory,
           selectedSize,
           fitPreference,
-          adapter.isMockMode ? 0 : 1,
+          estimatedCredits,
           'processing',
           adapter.name
         ]
@@ -698,6 +752,8 @@ export async function executeSingleTryOnJob({
           category: garmentCategory,
           selectedSize,
           fitPreference,
+          resolution: resolvedResolution,
+          options: { fitPreference, resolution: resolvedResolution },
           externalUserId: activeSessionId
         });
 
@@ -781,7 +837,8 @@ export async function executeSingleTryOnJob({
             customerSessionId: activeSessionId,
             selectedSize,
             fitPreference,
-            creditsUsed: submission.isMock ? 0 : 1,
+            resolution: submission.resolution || resolvedResolution,
+            creditsUsed: submission.creditsUsed ?? (submission.isMock ? 0 : estimatedCredits),
             isMock: !!submission.isMock,
             message: submission.isMock
               ? 'Genlook mock try-on job submitted (Zero credits consumed).'
@@ -892,7 +949,8 @@ router.post('/batch-jobs', async (req, res) => {
       sessionId,
       customerSessionId,
       selectedSize = 'M',
-      fitPreference = 'tailored'
+      fitPreference = 'tailored',
+      resolution
     } = req.body;
 
     const activeSessionId = sessionId || customerSessionId || `sess_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
@@ -941,7 +999,8 @@ router.post('/batch-jobs', async (req, res) => {
           customerImageId: sharedCustomerImageId,
           sessionId: activeSessionId,
           selectedSize,
-          fitPreference
+          fitPreference,
+          resolution
         })
       )
     );
@@ -961,6 +1020,598 @@ router.post('/batch-jobs', async (req, res) => {
   } catch (err) {
     console.error('[Batch TryOn Error]:', err.message);
     return res.status(500).json({ success: false, error: 'Failed to process batch try-on: ' + err.message });
+  }
+});
+
+/**
+ * POST /api/tryon/combine-jobs
+ * Combines 2–4 garments (e.g., 1 Designer Blouse + 1 Saree) into a single Genlook
+ * multi-product try-on generation so blouse sleeve/neck work & saree drape appear together.
+ */
+router.post('/combine-jobs', async (req, res) => {
+  try {
+    const {
+      productIds = [],
+      products = [],
+      customGarments = [],
+      userPhotoUrl,
+      userPhotoFilename,
+      customerImageId,
+      sessionId,
+      customerSessionId,
+      selectedSize = 'M',
+      fitPreference = 'tailored',
+      resolution
+    } = req.body;
+
+    const activeSessionId = sessionId || customerSessionId || `sess_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+
+    if (!userPhotoUrl || typeof userPhotoUrl !== 'string') {
+      return res.status(400).json({ success: false, error: 'userPhotoUrl is required.' });
+    }
+
+    let rawIds = [];
+    if (Array.isArray(productIds) && productIds.length > 0) {
+      rawIds = productIds;
+    } else if (Array.isArray(products) && products.length > 0) {
+      rawIds = products.map(p => (typeof p === 'object' ? p.id : p));
+    }
+
+    const uniqueIds = Array.from(
+      new Set(rawIds.map(id => parseInt(id, 10)).filter(id => !Number.isNaN(id)))
+    );
+
+    const normalizedCustoms = Array.isArray(customGarments)
+      ? customGarments.filter(c => c && (c.url || c.imageUrl || c.filename))
+      : [];
+
+    const totalRequested = uniqueIds.length + normalizedCustoms.length;
+    if (totalRequested < 2 || totalRequested > 4) {
+      return res.status(400).json({
+        success: false,
+        error: 'Combined try-on requires 2 to 4 garments across catalogue or camera/uploaded items (for example, 1 Blouse + 1 Saree).'
+      });
+    }
+
+    const fetchedGarments = [];
+
+    if (uniqueIds.length > 0) {
+      const placeholders = uniqueIds.map((_, idx) => `$${idx + 1}`).join(', ');
+      const prodResult = await query(
+        `SELECT p.id, p.sku, p.name, p.slug, p.brand, p.color, p.description, p.category_id, p.subcategory,
+                p.gender, p.garment_type AS garment_type, p.tryon_compatibility,
+                p.primary_image_url, p.tryon_image_url, p.material, p.fit, p.care_instructions,
+                p.on_model, p.is_active, p.updated_at,
+                c.name AS category_name, c.slug AS category_slug
+         FROM products p
+         LEFT JOIN categories c ON p.category_id = c.id
+         WHERE p.id IN (${placeholders})`,
+        uniqueIds
+      );
+
+      const byId = new Map((prodResult.rows || []).map(r => [Number(r.id), r]));
+
+      for (const id of uniqueIds) {
+        const item = byId.get(id);
+        if (!item) {
+          return res.status(404).json({
+            success: false,
+            error: `Product with ID ${id} does not exist in the catalogue.`,
+            code: 'PRODUCT_NOT_FOUND'
+          });
+        }
+        if (item.is_active === false) {
+          return res.status(400).json({
+            success: false,
+            error: `Product '${item.name}' (ID: ${item.id}) is archived and unavailable.`,
+            code: 'PRODUCT_INACTIVE'
+          });
+        }
+        if (item.tryon_compatibility === 'unsupported' || item.garment_type === 'accessory') {
+          return res.status(400).json({
+            success: false,
+            error: `'${item.name}' cannot be rendered with garment diffusion try-on.`,
+            code: 'UNSUPPORTED_GARMENT'
+          });
+        }
+        if (item.tryon_compatibility === 'needs_image_replacement') {
+          return res.status(400).json({
+            success: false,
+            error: `Product image for '${item.name}' is too small for try-on.`,
+            code: 'GARMENT_IMAGE_TOO_SMALL'
+          });
+        }
+
+        const itemImgUrl = item.tryon_image_url || item.primary_image_url;
+        if (!itemImgUrl) {
+          return res.status(400).json({
+            success: false,
+            error: `Product '${item.name}' does not have a valid garment photograph.`,
+            code: 'MISSING_GARMENT_IMAGE'
+          });
+        }
+
+        const defaultOnModelFlag = item.on_model === false ? 'false' : 'true';
+        try {
+          const imgRes = await query(
+            `SELECT image_url, alt_text FROM product_images WHERE product_id = $1 ORDER BY is_primary DESC, sort_order ASC`,
+            [item.id]
+          );
+          if (imgRes.rows && imgRes.rows.length > 0) {
+            item.images = imgRes.rows.map(r => ({
+              url: r.image_url,
+              orientation: r.alt_text?.toLowerCase().includes('back') ? 'back' : 'front',
+              on_model: defaultOnModelFlag
+            }));
+          } else {
+            item.images = [{ url: itemImgUrl, orientation: 'front', on_model: defaultOnModelFlag }];
+          }
+        } catch {
+          item.images = [{ url: itemImgUrl, orientation: 'front', on_model: defaultOnModelFlag }];
+        }
+
+        item.image_url = itemImgUrl;
+        fetchedGarments.push(item);
+      }
+    }
+
+    for (let idx = 0; idx < normalizedCustoms.length; idx++) {
+      const c = normalizedCustoms[idx];
+      const rawUrl = c.url || c.imageUrl || null;
+      const customFilename = c.filename || (rawUrl ? path.basename(rawUrl.split('?')[0]) : null);
+      if (!customFilename && !rawUrl) {
+        return res.status(400).json({
+          success: false,
+          error: 'Custom paired garment requires url or filename.'
+        });
+      }
+      const roleRaw = String(c.role || '').toLowerCase();
+      const isSaree = roleRaw === 'saree';
+      const isBlouse = roleRaw === 'blouse';
+      const customOnModel = c.onModel === true || c.onModel === 'true' || c.on_model === true || c.on_model === 'true';
+      fetchedGarments.push({
+        id: null,
+        customKey: `custom-${roleRaw || 'garment'}-${idx}`,
+        name: sanitizeCustomGarmentTitle(c.name, isSaree ? 'saree' : isBlouse ? 'blouse' : 'custom'),
+        slug: `custom-${roleRaw || 'garment'}-${idx}`,
+        color: c.color || '',
+        description: c.description || (isBlouse
+          ? 'Designer embroidered Indian saree blouse with detailed sleeve & neckline embroidery work'
+          : 'Pure silk handloom 6-yard saree with rich woven zari motifs and border'),
+        category_slug: isBlouse ? 'blouses' : isSaree ? 'sarees' : 'custom',
+        subcategory: isBlouse ? 'designer_blouses' : isSaree ? 'kanjivaram_sarees' : 'custom',
+        garment_type: isSaree ? 'saree' : 'upper_body',
+        on_model: customOnModel,
+        image_url: rawUrl || `/uploads/custom_garments/${customFilename}`,
+        customGarmentFilename: customFilename,
+        images: [{ url: rawUrl || `/uploads/custom_garments/${customFilename}`, orientation: 'front', on_model: customOnModel ? 'true' : 'false' }]
+      });
+    }
+
+    const roleOf = (g) => {
+      const type = (g.garment_type || '').toLowerCase();
+      const slug = (g.category_slug || '').toLowerCase();
+      const sub = (g.subcategory || '').toLowerCase();
+      const name = (g.name || '').toLowerCase();
+      if (type === 'saree') return 'saree';
+      if (slug === 'blouses' || sub.includes('blouse') || name.includes('blouse') || type === 'upper_body') return 'blouse';
+      if (slug.includes('saree') || sub.includes('saree') || name.includes('saree')) return 'saree';
+      return 'other';
+    };
+
+    const roleOrder = { blouse: 0, other: 1, saree: 2 };
+    const orderedGarments = [...fetchedGarments].sort((a, b) => roleOrder[roleOf(a)] - roleOrder[roleOf(b)]);
+    const blouseGarment = orderedGarments.find(g => roleOf(g) === 'blouse') || null;
+    const sareeGarment = orderedGarments.find(g => roleOf(g) === 'saree') || null;
+    const primaryGarment = sareeGarment || orderedGarments[orderedGarments.length - 1];
+    const primaryDbProductId =
+      (typeof primaryGarment?.id === 'number' ? primaryGarment.id : null) ??
+      orderedGarments.find(g => typeof g.id === 'number')?.id ??
+      null;
+
+    const combinedTitle = orderedGarments.map(g => g.name).join(' + ');
+    const garmentImageUrl = primaryGarment.image_url;
+    const imageHash = crypto
+      .createHash('sha256')
+      .update(orderedGarments.map(g => g.image_url).join('|'))
+      .digest('hex')
+      .slice(0, 16);
+    const externalId = `vestra-combo-${orderedGarments.map(g => g.id ?? g.customKey ?? 'c').join('-')}-v${imageHash.slice(0, 8)}`;
+    const garmentCategory = sareeGarment ? 'full_body' : 'upper_body';
+
+    const adapter = getTryOnAdapter();
+    if (typeof adapter.submitCombinedTryOnJob !== 'function') {
+      return res.status(501).json({
+        success: false,
+        error: 'Configured try-on provider does not support combined multi-garment generation.'
+      });
+    }
+
+    const resolvedResolution = (resolution || process.env.GENLOOK_OUTPUT_RESOLUTION || 'default').toString().trim().toLowerCase() === '2k'
+      ? '2k'
+      : 'default';
+
+    const needsPreDrape = Boolean(blouseGarment && sareeGarment && sareeGarment.on_model === false);
+    const drapeCacheKey = needsPreDrape
+      ? `${sareeGarment.id || sareeGarment.image_url}|${userPhotoUrl}`
+      : null;
+    const cachedDrapeUrl = drapeCacheKey ? drapedSareeCache.get(drapeCacheKey) : null;
+    const extraPreDrapeCredit = needsPreDrape && !cachedDrapeUrl ? 1 : 0;
+
+    const estimatedCredits = adapter.isMockMode
+      ? 0
+      : ((orderedGarments.length >= 2 ? 2 : 1) + (resolvedResolution === '2k' ? 1 : 0) + extraPreDrapeCredit);
+
+    const jobUuid = `tryon_${crypto.randomUUID()}`;
+
+    await query(
+      `INSERT INTO tryon_jobs (
+         job_uuid, session_id, customer_session_id, product_id,
+         product_title, product_external_id, product_image_hash,
+         custom_garment_url, custom_garment_name,
+         user_photo_url, garment_image_url, garment_category,
+         selected_size, fit_preference, credits_used,
+         status, provider, created_at
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, CURRENT_TIMESTAMP)`,
+      [
+        jobUuid,
+        null,
+        activeSessionId,
+        primaryDbProductId,
+        combinedTitle.slice(0, 240),
+        externalId,
+        imageHash,
+        blouseGarment?.customGarmentFilename ? blouseGarment.image_url : (sareeGarment?.customGarmentFilename ? sareeGarment.image_url : null),
+        normalizedCustoms.length > 0 ? combinedTitle.slice(0, 240) : null,
+        userPhotoUrl,
+        garmentImageUrl,
+        garmentCategory,
+        selectedSize,
+        fitPreference,
+        estimatedCredits,
+        'processing',
+        adapter.name
+      ]
+    );
+
+    try {
+      // Folded saree (on_model === false) paired with a blouse:
+      // Stage 1 converts folded saree -> draped saree photo; Stage 2 combines [blouse, draped saree] in one native multi-product call!
+      if (needsPreDrape && cachedDrapeUrl) {
+        const stage2Sub = await submitStage2CombinedAfterDrape(adapter, {
+          blouseGarment,
+          sareeGarment,
+          stage1ResultUrl: cachedDrapeUrl,
+          userPhotoUrl,
+          userPhotoFilename,
+          customerImageId,
+          targetResolution: resolvedResolution,
+          fitPreference,
+          activeSessionId
+        });
+
+        await query(
+          `UPDATE tryon_jobs SET provider_job_id = $1, customer_image_id = $2, status = 'processing' WHERE job_uuid = $3`,
+          [stage2Sub.providerJobId, stage2Sub.customerImageId || null, jobUuid]
+        );
+
+        if ((stage2Sub.status === 'succeeded' || stage2Sub.status === 'completed') && (stage2Sub.resultImageUrl || stage2Sub.output)) {
+          const finalUrl = stage2Sub.resultImageUrl || (Array.isArray(stage2Sub.output) ? stage2Sub.output[0] : stage2Sub.output);
+          await saveCompletedResult(jobUuid, finalUrl, adapter.name, !!stage2Sub.isMock, false);
+          return res.status(201).json({
+            success: true,
+            jobId: jobUuid,
+            status: 'completed',
+            stage: 2,
+            stageLabel: 'Blouse + Saree paired look ready.',
+            provider: adapter.name,
+            customerImageId: stage2Sub.customerImageId || customerImageId || null,
+            productId: primaryDbProductId,
+            pairedProductIds: orderedGarments.map(g => g.id),
+            productTitle: combinedTitle,
+            productExternalId: externalId,
+            productImageHash: imageHash,
+            garmentImageUrl,
+            blouseImageUrl: blouseGarment.image_url,
+            sareeImageUrl: sareeGarment.image_url,
+            customerSessionId: activeSessionId,
+            selectedSize,
+            fitPreference,
+            resolution: resolvedResolution,
+            creditsUsed: stage2Sub.isMock ? 0 : estimatedCredits,
+            isMock: !!stage2Sub.isMock,
+            result: {
+              resultImageUrl: finalUrl,
+              provider: adapter.name,
+              isMock: !!stage2Sub.isMock,
+              productTitle: combinedTitle,
+              productId: primaryDbProductId,
+              garmentImageUrl
+            }
+          });
+        }
+
+        return res.status(202).json({
+          success: true,
+          jobId: jobUuid,
+          providerJobId: stage2Sub.providerJobId,
+          customerImageId: stage2Sub.customerImageId,
+          status: 'processing',
+          stage: 2,
+          stageLabel: 'Step 2/2: Combining draped saree + Designer Blouse...',
+          provider: adapter.name,
+          productId: primaryDbProductId,
+          pairedProductIds: orderedGarments.map(g => g.id),
+          productTitle: combinedTitle,
+          productExternalId: externalId,
+          productImageHash: imageHash,
+          garmentImageUrl,
+          blouseImageUrl: blouseGarment.image_url,
+          sareeImageUrl: sareeGarment.image_url,
+          customerSessionId: activeSessionId,
+          selectedSize,
+          fitPreference,
+          resolution: resolvedResolution,
+          creditsUsed: stage2Sub.creditsUsed ?? estimatedCredits,
+          isMock: !!stage2Sub.isMock,
+          message: 'Combining pre-draped saree with your selected blouse...'
+        });
+      }
+
+      if (needsPreDrape && typeof adapter.submitTryOnJob === 'function') {
+        if (!adapter.isMockMode && typeof adapter.getCreditBalance === 'function') {
+          const bal = await adapter.getCreditBalance();
+          if (bal !== null && bal < estimatedCredits) {
+            const err = new Error(`Insufficient Genlook credits (balance: ${bal}, required: ${estimatedCredits} for folded saree pre-drape + combined pairing).`);
+            err.code = 'INSUFFICIENT_CREDITS';
+            err.status = 402;
+            throw err;
+          }
+        }
+
+        const stage1Sub = await adapter.submitTryOnJob({
+          userPhotoUrl,
+          userPhotoFilename,
+          customerImageId,
+          garmentImageUrl: sareeGarment.image_url,
+          customGarmentFilename: sareeGarment.customGarmentFilename || null,
+          garment: sareeGarment,
+          productId: sareeGarment.id || 'custom-saree',
+          garmentDescription: sareeGarment.name,
+          category: 'full_body',
+          resolution: 'default',
+          externalUserId: activeSessionId,
+          options: { fitPreference, resolution: 'default' }
+        });
+
+        const pipeline = {
+          stage: 1,
+          transitioning: false,
+          drapeCacheKey,
+          blouseGarment,
+          sareeGarment,
+          userPhotoUrl,
+          userPhotoFilename,
+          customerImageId: stage1Sub.customerImageId || customerImageId || null,
+          targetResolution: resolvedResolution,
+          fitPreference,
+          selectedSize,
+          activeSessionId,
+          stage1ResultUrl: null
+        };
+
+        if ((stage1Sub.status === 'succeeded' || stage1Sub.status === 'completed') && (stage1Sub.resultImageUrl || stage1Sub.output)) {
+          const s1Url = stage1Sub.resultImageUrl || (Array.isArray(stage1Sub.output) ? stage1Sub.output[0] : stage1Sub.output);
+          if (!stage1Sub.isMock && drapeCacheKey && s1Url) {
+            drapedSareeCache.set(drapeCacheKey, s1Url);
+          }
+          pipeline.stage1ResultUrl = s1Url;
+          pipeline.stage = 2;
+
+          const stage2Sub = await submitStage2CombinedAfterDrape(adapter, pipeline);
+          await query(
+            `UPDATE tryon_jobs SET provider_job_id = $1, customer_image_id = $2, status = 'processing' WHERE job_uuid = $3`,
+            [stage2Sub.providerJobId, stage2Sub.customerImageId || pipeline.customerImageId || null, jobUuid]
+          );
+
+          if ((stage2Sub.status === 'succeeded' || stage2Sub.status === 'completed') && (stage2Sub.resultImageUrl || stage2Sub.output)) {
+            const finalUrl = stage2Sub.resultImageUrl || (Array.isArray(stage2Sub.output) ? stage2Sub.output[0] : stage2Sub.output);
+            await saveCompletedResult(jobUuid, finalUrl, adapter.name, !!stage2Sub.isMock, false);
+            return res.status(201).json({
+              success: true,
+              jobId: jobUuid,
+              status: 'completed',
+              stage: 2,
+              stageLabel: 'Blouse + Saree paired look ready.',
+              stage1ResultUrl: s1Url,
+              provider: adapter.name,
+              customerImageId: pipeline.customerImageId,
+              productId: primaryDbProductId,
+              pairedProductIds: orderedGarments.map(g => g.id),
+              productTitle: combinedTitle,
+              productExternalId: externalId,
+              productImageHash: imageHash,
+              garmentImageUrl,
+              blouseImageUrl: blouseGarment.image_url,
+              sareeImageUrl: sareeGarment.image_url,
+              customerSessionId: activeSessionId,
+              selectedSize,
+              fitPreference,
+              resolution: resolvedResolution,
+              creditsUsed: stage2Sub.isMock ? 0 : estimatedCredits,
+              isMock: !!stage2Sub.isMock,
+              result: {
+                resultImageUrl: finalUrl,
+                provider: adapter.name,
+                isMock: !!stage2Sub.isMock,
+                productTitle: combinedTitle,
+                productId: primaryDbProductId,
+                garmentImageUrl
+              }
+            });
+          }
+
+          foldedPairPipelines.set(jobUuid, pipeline);
+          return res.status(202).json({
+            success: true,
+            jobId: jobUuid,
+            providerJobId: stage2Sub.providerJobId,
+            customerImageId: pipeline.customerImageId,
+            status: 'processing',
+            stage: 2,
+            stageLabel: 'Step 2/2: Combining draped saree + Designer Blouse...',
+            stage1ResultUrl: s1Url,
+            provider: adapter.name,
+            productId: primaryDbProductId,
+            pairedProductIds: orderedGarments.map(g => g.id),
+            productTitle: combinedTitle,
+            productExternalId: externalId,
+            productImageHash: imageHash,
+            garmentImageUrl,
+            blouseImageUrl: blouseGarment.image_url,
+            sareeImageUrl: sareeGarment.image_url,
+            customerSessionId: activeSessionId,
+            selectedSize,
+            fitPreference,
+            resolution: resolvedResolution,
+            creditsUsed: estimatedCredits,
+            isMock: !!stage1Sub.isMock,
+            message: 'Step 2/2: Combining draped saree with your selected Designer Blouse...'
+          });
+        }
+
+        foldedPairPipelines.set(jobUuid, pipeline);
+        await query(
+          `UPDATE tryon_jobs SET provider_job_id = $1, customer_image_id = $2, status = 'processing' WHERE job_uuid = $3`,
+          [stage1Sub.providerJobId, pipeline.customerImageId, jobUuid]
+        );
+
+        return res.status(202).json({
+          success: true,
+          jobId: jobUuid,
+          providerJobId: stage1Sub.providerJobId,
+          customerImageId: pipeline.customerImageId,
+          status: 'processing',
+          stage: 1,
+          stageLabel: 'Step 1/2: Pre-draping folded saree for pairing...',
+          provider: adapter.name,
+          productId: primaryDbProductId,
+          pairedProductIds: orderedGarments.map(g => g.id),
+          productTitle: combinedTitle,
+          productExternalId: externalId,
+          productImageHash: imageHash,
+          garmentImageUrl,
+          blouseImageUrl: blouseGarment.image_url,
+          sareeImageUrl: sareeGarment.image_url,
+          customerSessionId: activeSessionId,
+          selectedSize,
+          fitPreference,
+          resolution: resolvedResolution,
+          creditsUsed: stage1Sub.isMock ? 0 : estimatedCredits,
+          isMock: !!stage1Sub.isMock,
+          message: 'Step 1/2: Pre-draping folded saree before combining with Designer Blouse...'
+        });
+      }
+
+      const submission = await adapter.submitCombinedTryOnJob({
+        userPhotoUrl,
+        userPhotoFilename,
+        customerImageId,
+        garments: orderedGarments,
+        resolution: resolvedResolution,
+        externalUserId: activeSessionId,
+        options: { fitPreference, resolution: resolvedResolution }
+      });
+
+      await query(
+        `UPDATE tryon_jobs
+         SET provider_job_id = $1, customer_image_id = $2, status = 'processing'
+         WHERE job_uuid = $3`,
+        [submission.providerJobId, submission.customerImageId || null, jobUuid]
+      );
+
+      if (submission.status === 'succeeded' || submission.status === 'completed') {
+        const outUrl = submission.resultImageUrl || (Array.isArray(submission.output) ? submission.output[0] : submission.output);
+        if (outUrl) {
+          await saveCompletedResult(jobUuid, outUrl, adapter.name, !!submission.isMock, false);
+          return res.status(201).json({
+            success: true,
+            jobId: jobUuid,
+            status: 'completed',
+            provider: adapter.name,
+            customerImageId: submission.customerImageId || customerImageId || null,
+            productId: primaryDbProductId,
+            pairedProductIds: orderedGarments.map(g => g.id),
+            productTitle: combinedTitle,
+            productExternalId: externalId,
+            productImageHash: imageHash,
+            garmentImageUrl,
+            blouseImageUrl: blouseGarment?.image_url || null,
+            sareeImageUrl: sareeGarment?.image_url || null,
+            customerSessionId: activeSessionId,
+            selectedSize,
+            fitPreference,
+            resolution: submission.resolution || resolvedResolution,
+            creditsUsed: submission.creditsUsed ?? 0,
+            isMock: !!submission.isMock,
+            result: {
+              resultImageUrl: outUrl,
+              provider: adapter.name,
+              isMock: !!submission.isMock,
+              productTitle: combinedTitle,
+              productId: primaryDbProductId,
+              garmentImageUrl
+            }
+          });
+        }
+      }
+
+      return res.status(202).json({
+        success: true,
+        jobId: jobUuid,
+        providerJobId: submission.providerJobId,
+        customerImageId: submission.customerImageId,
+        status: 'processing',
+        provider: adapter.name,
+        productId: primaryDbProductId,
+        pairedProductIds: orderedGarments.map(g => g.id),
+        productTitle: combinedTitle,
+        productExternalId: externalId,
+        productImageHash: imageHash,
+        garmentImageUrl,
+        blouseImageUrl: blouseGarment?.image_url || null,
+        sareeImageUrl: sareeGarment?.image_url || null,
+        customerSessionId: activeSessionId,
+        selectedSize,
+        fitPreference,
+        resolution: submission.resolution || resolvedResolution,
+        creditsUsed: submission.creditsUsed ?? estimatedCredits,
+        isMock: !!submission.isMock,
+        message: submission.isMock
+          ? 'Combined Blouse + Saree mock try-on job submitted.'
+          : 'Combined Blouse + Draped Saree Genlook AI try-on submitted.'
+      });
+    } catch (providerErr) {
+      const errorCode = providerErr.code || 'PROVIDER_ERROR';
+      await query(
+        `UPDATE tryon_jobs
+         SET status = 'failed', error_message = $1, error_code = $2, completed_at = CURRENT_TIMESTAMP
+         WHERE job_uuid = $3`,
+        [providerErr.message, errorCode, jobUuid]
+      );
+      return res.status(providerErr.status || 502).json({
+        success: false,
+        jobId: jobUuid,
+        status: 'failed',
+        provider: adapter.name,
+        error: providerErr.message,
+        code: errorCode
+      });
+    }
+  } catch (err) {
+    console.error('[Combine TryOn Error]:', err.message);
+    return res.status(500).json({ success: false, error: 'Failed to process combined try-on: ' + err.message });
   }
 });
 
@@ -1220,15 +1871,86 @@ router.get('/jobs/:id', async (req, res) => {
     }
 
     const job = jobResult.rows[0];
+    const pipeline = foldedPairPipelines.get(job.job_uuid);
 
     // If still processing and has a provider job ID, check provider status
     if (job.status === 'processing' && job.provider_job_id) {
+      if (pipeline && pipeline.stage === 1 && pipeline.transitioning) {
+        return res.json({
+          success: true,
+          jobId: job.job_uuid,
+          status: 'processing',
+          stage: 2,
+          stageLabel: 'Step 2/2: Combining draped saree + Designer Blouse...',
+          stage1ResultUrl: pipeline.stage1ResultUrl
+        });
+      }
+
       const adapter = getTryOnAdapter();
       if (typeof adapter.checkJobStatus === 'function') {
         try {
           const providerStatus = await adapter.checkJobStatus(job.provider_job_id);
 
-          if (providerStatus.status === 'completed' && providerStatus.resultImageUrl) {
+          if (pipeline && pipeline.stage === 1) {
+            if (providerStatus.status === 'completed' && providerStatus.resultImageUrl) {
+              pipeline.transitioning = true;
+              pipeline.stage1ResultUrl = providerStatus.resultImageUrl;
+              if (!providerStatus.isMock && pipeline.drapeCacheKey) {
+                drapedSareeCache.set(pipeline.drapeCacheKey, providerStatus.resultImageUrl);
+              }
+              try {
+                const stage2Sub = await submitStage2CombinedAfterDrape(adapter, pipeline);
+                pipeline.stage = 2;
+                pipeline.transitioning = false;
+
+                await query(
+                  'UPDATE tryon_jobs SET provider_job_id = $1, customer_image_id = $2, status = $3 WHERE id = $4',
+                  [stage2Sub.providerJobId, stage2Sub.customerImageId || job.customer_image_id || null, 'processing', job.id]
+                );
+
+                if ((stage2Sub.status === 'succeeded' || stage2Sub.status === 'completed') && (stage2Sub.resultImageUrl || stage2Sub.output)) {
+                  const finalUrl = stage2Sub.resultImageUrl || (Array.isArray(stage2Sub.output) ? stage2Sub.output[0] : stage2Sub.output);
+                  foldedPairPipelines.delete(job.job_uuid);
+                  await saveCompletedResult(job.job_uuid, finalUrl, adapter.name, !!stage2Sub.isMock, false);
+                  job.status = 'completed';
+                  job.result_image_url = finalUrl;
+                  job.is_simulation = false;
+                  job.is_mock = !!stage2Sub.isMock;
+                } else {
+                  return res.json({
+                    success: true,
+                    jobId: job.job_uuid,
+                    status: 'processing',
+                    stage: 2,
+                    stageLabel: 'Step 2/2: Combining draped saree + Designer Blouse...',
+                    stage1ResultUrl: pipeline.stage1ResultUrl,
+                    productId: job.product_id,
+                    productTitle: job.product_title
+                  });
+                }
+              } catch (stage2Err) {
+                pipeline.transitioning = false;
+                foldedPairPipelines.delete(job.job_uuid);
+                await query(
+                  'UPDATE tryon_jobs SET status = $1, error_message = $2, error_code = $3 WHERE id = $4',
+                  ['failed', stage2Err.message, stage2Err.code || 'STAGE2_FAILED', job.id]
+                );
+                job.status = 'failed';
+                job.error_message = stage2Err.message;
+                job.error_code = stage2Err.code || 'STAGE2_FAILED';
+              }
+            } else if (providerStatus.status === 'failed') {
+              foldedPairPipelines.delete(job.job_uuid);
+              await query(
+                'UPDATE tryon_jobs SET status = $1, error_message = $2, error_code = $3 WHERE id = $4',
+                ['failed', providerStatus.error || 'Saree pre-drape failed.', providerStatus.errorCode || 'FAILED', job.id]
+              );
+              job.status = 'failed';
+              job.error_message = providerStatus.error;
+              job.error_code = providerStatus.errorCode;
+            }
+          } else if (providerStatus.status === 'completed' && providerStatus.resultImageUrl) {
+            foldedPairPipelines.delete(job.job_uuid);
             // Guard: in Real AI mode, ensure output is not identical to input photo
             if (!providerStatus.isMock && providerStatus.resultImageUrl === job.user_photo_url) {
               await query(
@@ -1246,6 +1968,7 @@ router.get('/jobs/:id', async (req, res) => {
               job.is_mock = !!providerStatus.isMock;
             }
           } else if (providerStatus.status === 'failed') {
+            foldedPairPipelines.delete(job.job_uuid);
             await query(
               'UPDATE tryon_jobs SET status = $1, error_message = $2, error_code = $3 WHERE id = $4',
               ['failed', providerStatus.error || 'AI generation failed.', providerStatus.errorCode || 'FAILED', job.id]
@@ -1264,11 +1987,21 @@ router.get('/jobs/:id', async (req, res) => {
       ? JSON.parse(job.composite_details)
       : (job.composite_details || {});
 
+    const activeStage = pipeline ? pipeline.stage : null;
+    const activeStageLabel = pipeline
+      ? (pipeline.stage === 1
+          ? 'Step 1/2: Pre-draping folded saree for pairing...'
+          : 'Step 2/2: Combining draped saree + Designer Blouse...')
+      : null;
+
     return res.json({
       success: true,
       jobId: job.job_uuid,
       providerJobId: job.provider_job_id,
       customerImageId: job.customer_image_id,
+      stage: activeStage,
+      stageLabel: activeStageLabel,
+      stage1ResultUrl: pipeline?.stage1ResultUrl || null,
       productId: job.product_id,
       productTitle: job.product_title || job.live_prod_name || job.custom_garment_name,
       productExternalId: job.product_external_id,
@@ -1302,6 +2035,52 @@ router.get('/jobs/:id', async (req, res) => {
   } catch (err) {
     console.error('[Get TryOn Job Error]:', err.message);
     return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/tryon/jobs/:id/download
+ * Streams the full-resolution generated try-on image as an attachment so browsers
+ * save the native 2K HD JPEG instead of opening a cross-origin preview tab.
+ */
+router.get('/jobs/:id/download', async (req, res) => {
+  const { id } = req.params;
+  try {
+    const jobRes = await query(
+      `SELECT j.job_uuid, j.product_title, r.result_image_url
+       FROM tryon_jobs j
+       LEFT JOIN tryon_results r ON j.id = r.job_id
+       WHERE j.job_uuid = $1 OR j.id::text = $1
+       LIMIT 1`,
+      [id]
+    );
+
+    const row = jobRes.rows?.[0];
+    if (!row || !row.result_image_url) {
+      return res.status(404).json({ success: false, error: 'Generated result image not found for this job.' });
+    }
+
+    const upstream = await fetch(row.result_image_url);
+    if (!upstream.ok) {
+      return res.status(502).json({ success: false, error: 'Unable to fetch generated HD image from storage.' });
+    }
+
+    const buffer = Buffer.from(await upstream.arrayBuffer());
+    const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+    const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
+    const safeSlug = String(row.product_title || 'vastra-tryon')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 48) || 'vastra-tryon';
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${safeSlug}-hd.${ext}"`);
+    res.setHeader('Content-Length', buffer.length);
+    return res.send(buffer);
+  } catch (err) {
+    console.error('[TryOn Download Error]:', err.message);
+    return res.status(500).json({ success: false, error: 'Failed to download HD try-on image.' });
   }
 });
 

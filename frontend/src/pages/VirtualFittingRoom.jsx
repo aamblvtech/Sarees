@@ -4,7 +4,7 @@ import {
   Upload, Camera, Sparkles, RefreshCw, Check, ArrowRight,
   Shield, Download, AlertTriangle, AlertCircle, Trash2, Cpu,
   Smartphone, QrCode, FileUp, CheckCircle2, Sliders, ChevronRight, X,
-  Layers, EyeOff, Heart
+  Layers, EyeOff, Heart, Maximize2
 } from 'lucide-react';
 import productService from '../services/productService';
 import tryOnService from '../services/tryOnService';
@@ -32,6 +32,7 @@ export default function VirtualFittingRoom() {
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
   const [selectedSize, setSelectedSize] = useState(initialSize);
   const [fitPreference, setFitPreference] = useState('tailored');
+  const [selectedResolution, setSelectedResolution] = useState('2k'); // '2k' (high clarity) | 'default' (1200px)
 
   // Tried Outfits (Side-by-side comparison gallery)
   const [triedOutfits, setTriedOutfits] = useState([]);
@@ -52,6 +53,9 @@ export default function VirtualFittingRoom() {
   const [isOutfitCameraModalOpen, setIsOutfitCameraModalOpen] = useState(false);
   const [customGarmentSource, setCustomGarmentSource] = useState(null); // 'upload' | 'camera'
   const [customGarmentQuality, setCustomGarmentQuality] = useState(null);
+  const [customBlouseSlot, setCustomBlouseSlot] = useState(null);
+  const [customSareeSlot, setCustomSareeSlot] = useState(null);
+  const [pairCaptureTarget, setPairCaptureTarget] = useState(null); // null | 'blouse' | 'saree'
 
   // Customer Silhouette State (Left "BEFORE" Panel)
   const [userPhotoUrl, setUserPhotoUrl] = useState(null);
@@ -75,6 +79,8 @@ export default function VirtualFittingRoom() {
   const [cachedCustomerImageId, setCachedCustomerImageId] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showDrapeBreakdown, setShowDrapeBreakdown] = useState(false);
+  const [isDossierExpanded, setIsDossierExpanded] = useState(false);
+  const [hdLightboxData, setHdLightboxData] = useState(null); // { url, title, jobId, width, height }
   const [fittingMirrorMode, setFittingMirrorMode] = useState('split'); // 'split' | 'after' | 'before'
 
   // Customer Session ID for persistent tracking across generations
@@ -111,6 +117,16 @@ export default function VirtualFittingRoom() {
   const pollingRef = useRef(null);
   const batchPollingRef = useRef(null);
 
+  // Prevent background page scrolling while confirmation modal is open
+  useEffect(() => {
+    if (!pendingGeneration) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [pendingGeneration]);
+
   // Initial Data Fetch
   const init = async () => {
     setIsPageLoading(true);
@@ -130,6 +146,11 @@ export default function VirtualFittingRoom() {
       const safeProds = Array.isArray(prods) ? prods : [];
       setAllProducts(safeProds);
       setProviderInfo(pInfo);
+      if (pInfo?.creditBalance === 1) {
+        setSelectedResolution('default');
+      } else if (pInfo?.defaultResolution) {
+        setSelectedResolution(pInfo.defaultResolution);
+      }
 
       // Pre-select product: prefer first AI-ready product if not specified
       const firstReady = safeProds.find((p) => p.tryonCompatibility === 'supported') || safeProds[0];
@@ -307,6 +328,7 @@ export default function VirtualFittingRoom() {
       price: prod.price,
       currency: prod.currency,
       categoryName: prod.categoryName,
+      onModel: prod.onModel !== false,
       size: selectedSize,
       fitPreference: fitPreference,
       mode: 'catalogue',
@@ -388,7 +410,7 @@ export default function VirtualFittingRoom() {
             })
           );
         } else {
-          setGenerationStep('Genlook cloud engine synthesizing draping mesh...');
+          setGenerationStep(job.stageLabel || 'Genlook cloud engine synthesizing draping mesh...');
           pollingRef.current = setTimeout(checkJob, 1000);
         }
       } catch (err) {
@@ -469,7 +491,7 @@ export default function VirtualFittingRoom() {
   };
 
   // Core Execution Function: Synthesize Try-On with Immutable Product Snapshot
-  const executeTryOn = async (photoUrl, photoFilename, targetGarment, mode = 'catalogue') => {
+  const executeTryOn = async (photoUrl, photoFilename, targetGarment, mode = 'catalogue', resolutionOverride = null) => {
     if (isGenerating) {
       console.warn('[TryOn] Blocked duplicate submission while job is in progress.');
       return;
@@ -533,7 +555,8 @@ export default function VirtualFittingRoom() {
             sessionId,
             selectedSize: immutableSnapshot.size || selectedSize,
             fitPreference: immutableSnapshot.fitPreference || fitPreference,
-            category: immutableSnapshot.garmentType || 'upper_body'
+            category: immutableSnapshot.garmentType || 'upper_body',
+            resolution: resolutionOverride || selectedResolution
           }
         : {
             customGarmentUrl,
@@ -545,7 +568,8 @@ export default function VirtualFittingRoom() {
             sessionId,
             selectedSize: immutableSnapshot.size || selectedSize,
             fitPreference: immutableSnapshot.fitPreference || fitPreference,
-            category: customGarmentCategory
+            category: customGarmentCategory,
+            resolution: resolutionOverride || selectedResolution
           };
 
       const response = await tryOnService.createTryOnJob(payload);
@@ -652,7 +676,8 @@ export default function VirtualFittingRoom() {
         customerImageId: cachedCustomerImageId,
         sessionId,
         selectedSize,
-        fitPreference
+        fitPreference,
+        resolution: selectedResolution
       });
 
       if (response.customerImageId) {
@@ -725,6 +750,247 @@ export default function VirtualFittingRoom() {
           : err.message) ||
         'Batch generation dispatch failed.';
       setGenerationError(errorMsg);
+    }
+  };
+
+  // Detect Blouse vs Saree roles for combined 2-piece virtual try-on
+  const isBlouseProduct = (p) => Boolean(
+    p && (
+      p.categorySlug === 'blouses' ||
+      p.categoryId === 13 ||
+      p.subcategory?.includes('blouse') ||
+      p.name?.toLowerCase().includes('blouse')
+    )
+  );
+
+  const isSareeProduct = (p) => Boolean(
+    p &&
+    !isBlouseProduct(p) &&
+    (p.categorySlug === 'sarees' || p.garmentType === 'saree' || p.categoryId === 1 || p.subcategory?.includes('saree'))
+  );
+
+  const selectedBlouse = selectedProducts.filter(isBlouseProduct).slice(-1)[0] || null;
+  const selectedSaree = selectedProducts.filter(isSareeProduct).slice(-1)[0] || null;
+  const pairedBlouse = customBlouseSlot || selectedBlouse;
+  const pairedSaree = customSareeSlot || selectedSaree;
+  const hasPairedBlouseAndSaree = Boolean(pairedBlouse && pairedSaree);
+
+  const openSlotCamera = (role) => {
+    setPairCaptureTarget(role);
+    setIsOutfitCameraModalOpen(true);
+  };
+
+  const assignCustomPairSlot = (role, uploaded, sourceType, labelPrefix) => {
+    const slotItem = {
+      isCustom: true,
+      id: `custom-${role}-${Date.now()}`,
+      slotRole: role,
+      source: sourceType,
+      name: labelPrefix,
+      primaryImage: uploaded.url,
+      tryonImage: uploaded.url,
+      customFilename: uploaded.filename,
+      onModel: false,
+      sku: role === 'blouse' ? 'CUSTOM-BLS' : 'CUSTOM-SAR'
+    };
+
+    if (role === 'blouse') {
+      setCustomBlouseSlot(slotItem);
+      const activeSaree = customSareeSlot || selectedSaree;
+      if (activeSaree) {
+        if (userPhotoUrl) {
+          openCombinedConfirmModal(slotItem, activeSaree);
+        }
+      } else {
+        setProductCategoryFilter('sarees');
+        setGenerationStep('Blouse captured! Now snap, upload, or select a Saree.');
+      }
+    } else if (role === 'saree') {
+      setCustomSareeSlot(slotItem);
+      const activeBlouse = customBlouseSlot || selectedBlouse;
+      if (activeBlouse) {
+        if (userPhotoUrl) {
+          openCombinedConfirmModal(activeBlouse, slotItem);
+        }
+      } else {
+        setProductCategoryFilter('blouses');
+        setGenerationStep('Saree captured! Now snap, upload, or select a Blouse.');
+      }
+    }
+  };
+
+  const handlePairSlotUpload = async (e, role) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setIsUploadingGarment(true);
+    setCustomGarmentError(null);
+    setGenerationError(null);
+
+    try {
+      const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ').trim()
+        || (role === 'blouse' ? 'Uploaded Blouse' : 'Uploaded Saree');
+      const uploaded = await tryOnService.uploadCustomGarment(file);
+      assignCustomPairSlot(role, uploaded, 'upload', cleanName);
+    } catch (err) {
+      const msg = err.response?.data?.error || err.message || 'Failed to upload garment image.';
+      setCustomGarmentError(msg);
+      setGenerationError(msg);
+    } finally {
+      setIsUploadingGarment(false);
+    }
+  };
+
+  const clearBlouseSlot = () => {
+    if (customBlouseSlot) {
+      setCustomBlouseSlot(null);
+    } else if (selectedBlouse) {
+      removeSelectedProduct(selectedBlouse.id);
+    }
+  };
+
+  const clearSareeSlot = () => {
+    if (customSareeSlot) {
+      setCustomSareeSlot(null);
+    } else if (selectedSaree) {
+      removeSelectedProduct(selectedSaree.id);
+    }
+  };
+
+  const isFoldedSareePair = (pg) => Boolean(
+    pg?.mode === 'combined' &&
+    Array.isArray(pg?.pairedProducts) &&
+    pg.pairedProducts[1] &&
+    (pg.pairedProducts[1].isCustom ? !pg.pairedProducts[1].onModel : pg.pairedProducts[1].onModel === false)
+  );
+
+  const getModalCreditCost = (pg, res = selectedResolution) => {
+    const base = pg?.mode === 'combined' ? (isFoldedSareePair(pg) ? 3 : 2) : 1;
+    return base + (res === '2k' ? 1 : 0);
+  };
+
+  const openCombinedConfirmModal = (blouse = pairedBlouse, saree = pairedSaree) => {
+    if (!userPhotoUrl) {
+      setGenerationError('Please upload your portrait in the BEFORE panel first.');
+      return;
+    }
+    if (!blouse || !saree) {
+      setGenerationError('Please select or capture 1 Saree Blouse and 1 Saree to pair them together.');
+      return;
+    }
+    const blouseSnap = blouse.isCustom
+      ? { ...blouse, size: selectedSize }
+      : createProductSnapshot(blouse, 'catalogue');
+    const sareeSnap = saree.isCustom
+      ? { ...saree, size: selectedSize }
+      : createProductSnapshot(saree, 'catalogue');
+    setPendingGeneration({
+      mode: 'combined',
+      pairedProducts: [blouseSnap, sareeSnap],
+      name: `${blouseSnap.name} + ${sareeSnap.name}`,
+      primaryImage: sareeSnap.primaryImage || blouseSnap.primaryImage,
+      sku: `${blouseSnap.sku || 'BLS'} + ${sareeSnap.sku || 'SAR'}`,
+      size: selectedSize
+    });
+  };
+
+  const executeCombinedTryOn = async (pairedList = [pairedBlouse, pairedSaree], chosenRes = selectedResolution) => {
+    if (isGenerating) return;
+    if (!userPhotoUrl) {
+      setGenerationError('Please upload or capture your photograph in the BEFORE panel first.');
+      return;
+    }
+    const validPair = (pairedList || []).filter((p) => p && (p.id || p.isCustom));
+    if (validPair.length < 2) {
+      setGenerationError('Please provide both 1 Saree Blouse and 1 Saree.');
+      return;
+    }
+
+    setIsGenerating(true);
+    setJobStatus('generating');
+    setGenerationError(null);
+    setGenerationStep('Combining selected Designer Blouse + Saree look...');
+
+    const productIds = validPair
+      .filter((p) => !p.isCustom && typeof p.id === 'number')
+      .map((p) => p.id);
+    const customGarments = validPair
+      .filter((p) => p.isCustom)
+      .map((p) => ({
+        role: p.slotRole,
+        url: p.primaryImage,
+        filename: p.customFilename,
+        name: p.name,
+        onModel: Boolean(p.onModel)
+      }));
+
+    try {
+      const response = await tryOnService.createCombinedTryOnJob({
+        productIds,
+        customGarments,
+        userPhotoUrl,
+        userPhotoFilename,
+        customerImageId: cachedCustomerImageId,
+        sessionId,
+        selectedSize,
+        fitPreference,
+        resolution: chosenRes
+      });
+
+      if (response.customerImageId) {
+        setCachedCustomerImageId(response.customerImageId);
+      }
+
+      const combinedSnapshot = {
+        id: response.productId || validPair[validPair.length - 1].id,
+        name: response.productTitle || validPair.map((p) => p.name).join(' + '),
+        primaryImage: response.garmentImageUrl || validPair[validPair.length - 1].primaryImage
+      };
+
+      const newEntry = {
+        id: response.jobId,
+        jobId: response.jobId,
+        productId: combinedSnapshot.id,
+        productTitle: combinedSnapshot.name,
+        productExternalId: response.productExternalId,
+        garmentImageUrl: combinedSnapshot.primaryImage,
+        resultImageUrl: response.result?.resultImageUrl || null,
+        status: response.status || 'processing',
+        error: null,
+        isMock: response.creditsUsed === 0 || !!response.isMock,
+        fitScore: response.result?.fitScore || 0.96,
+        compositeDetails: response.result?.compositeDetails || null,
+        createdAt: new Date().toISOString()
+      };
+
+      setTriedOutfits((prev) => [newEntry, ...prev.filter((x) => (x.jobId || x.id) !== response.jobId)]);
+      setActiveTriedOutfitId(response.jobId);
+
+      if (response.status === 'completed' && response.result?.resultImageUrl) {
+        setTryOnResult({
+          ...response.result,
+          generatingProduct: combinedSnapshot,
+          jobId: response.jobId,
+          productId: combinedSnapshot.id,
+          productTitle: combinedSnapshot.name
+        });
+        setJobStatus('completed');
+        setIsGenerating(false);
+        tryOnService.getProviderInfo().then((p) => setProviderInfo(p)).catch(() => {});
+      } else {
+        setGenerationStep(response.stageLabel || 'Step 1/2: Draping Saree weave & borders...');
+        startPolling(response.jobId, userPhotoUrl, combinedSnapshot);
+      }
+    } catch (err) {
+      console.error('Combined blouse+saree dispatch error:', err);
+      setIsGenerating(false);
+      setJobStatus('failed');
+      setGenerationError(
+        err.response?.data?.error ||
+        err.message ||
+        'Combined Blouse + Saree try-on dispatch failed.'
+      );
     }
   };
 
@@ -860,20 +1126,51 @@ export default function VirtualFittingRoom() {
 
   const clearAllSelectedProducts = () => {
     setSelectedProducts([]);
+    setCustomBlouseSlot(null);
+    setCustomSareeSlot(null);
   };
 
-  // Catalogue Outfit Selection Handler (Captures immutable snapshot and updates confirmation)
+  // Catalogue Outfit Selection Handler (Smart Blouse + Saree Pairing & Confirmation)
   const handleSelectCatalogueProduct = (product) => {
     setSelectedProduct(product);
     setGarmentMode('catalogue');
     setGenerationError(null);
 
-    // Keep selected in selectedProducts
-    setSelectedProducts((prev) => {
-      const exists = prev.some((p) => p.id === product.id);
-      if (!exists) return [...prev, product];
-      return prev;
-    });
+    if (isBlouseProduct(product)) {
+      setCustomBlouseSlot(null);
+    } else if (isSareeProduct(product)) {
+      setCustomSareeSlot(null);
+    }
+
+    // Add or promote clicked item as latest in selectedProducts
+    const nextSelected = [
+      ...selectedProducts.filter((p) => p.id !== product.id),
+      product
+    ];
+    setSelectedProducts(nextSelected);
+
+    const activeBlouse = isBlouseProduct(product)
+      ? product
+      : (customBlouseSlot || nextSelected.filter(isBlouseProduct).slice(-1)[0] || null);
+    const activeSaree = isSareeProduct(product)
+      ? product
+      : (customSareeSlot || nextSelected.filter(isSareeProduct).slice(-1)[0] || null);
+
+    // 1. Clicking a Blouse when a Saree is already chosen -> open Combined Modal!
+    // 2. Clicking a Saree when a Blouse is already chosen -> open Combined Modal!
+    if (activeBlouse && activeSaree && (isBlouseProduct(product) || isSareeProduct(product))) {
+      if (userPhotoUrl) {
+        openCombinedConfirmModal(activeBlouse, activeSaree);
+      }
+      return;
+    }
+
+    // Clicking a Blouse first -> guide straight to Sarees tab to pick matching saree
+    if (isBlouseProduct(product) && !activeSaree) {
+      setProductCategoryFilter('sarees');
+      setGenerationStep('Blouse selected! Now choose a Saree to pair it with.');
+      return;
+    }
 
     const snapshot = createProductSnapshot(product, 'catalogue');
     console.log('[TryOn Flow Stage 1 & 2: User Selected Catalogue Outfit]', {
@@ -1079,17 +1376,19 @@ export default function VirtualFittingRoom() {
     }
   };
 
-  // Dedicated Webcam Outfit Capture Handler
+  // Dedicated Webcam Outfit Capture Handler (Single Custom Garment OR Pairing Slot)
   const handleCameraOutfit = async (capturedFile, dataUrl, qualityReport) => {
     setIsUploadingGarment(true);
     setCustomGarmentError(null);
+    const targetRole = pairCaptureTarget;
 
     try {
       const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const cleanName = `Webcam Outfit (${timestamp})`;
-      setCustomGarmentName(cleanName);
-      setCustomGarmentSource('camera');
-      setCustomGarmentQuality(qualityReport);
+      const cleanName = targetRole === 'blouse'
+        ? `Camera Blouse (${timestamp})`
+        : targetRole === 'saree'
+        ? `Camera Saree (${timestamp})`
+        : `Webcam Outfit (${timestamp})`;
 
       let uploaded;
       if (capturedFile) {
@@ -1099,6 +1398,15 @@ export default function VirtualFittingRoom() {
       }
 
       if (uploaded) {
+        if (targetRole === 'blouse' || targetRole === 'saree') {
+          setPairCaptureTarget(null);
+          assignCustomPairSlot(targetRole, uploaded, 'camera', cleanName);
+          return;
+        }
+
+        setCustomGarmentName(cleanName);
+        setCustomGarmentSource('camera');
+        setCustomGarmentQuality(qualityReport);
         setCustomGarmentUrl(uploaded.url);
         setCustomGarmentFilename(uploaded.filename);
         setGarmentMode('custom');
@@ -1145,46 +1453,83 @@ export default function VirtualFittingRoom() {
     }
   };
 
-  // Download / Save Generated Image Result
-  const handleSaveResult = () => {
-    if (!tryOnResult?.resultImageUrl) return;
-    const link = document.createElement('a');
-    link.href = tryOnResult.resultImageUrl;
-    link.download = `vastra-tryon-${tryOnResult?.generatingProduct?.slug || selectedProduct?.slug || 'bespoke'}-${Date.now()}.jpg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  // Download / Save Generated HD Image Result via backend attachment stream
+  const handleSaveResult = async (overrideJobId = null, overrideUrl = null, overrideSlug = null) => {
+    const targetUrl = overrideUrl || tryOnResult?.resultImageUrl;
+    const targetJobId = overrideJobId || tryOnResult?.jobId || currentJobId;
+    if (!targetUrl) return;
+
+    const fileName = `vastra-hd-tryon-${overrideSlug || tryOnResult?.generatingProduct?.slug || selectedProduct?.slug || 'bespoke'}-${Date.now()}.jpg`;
+
+    if (targetJobId) {
+      const link = document.createElement('a');
+      link.href = `/api/tryon/jobs/${encodeURIComponent(targetJobId)}/download`;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+
+    try {
+      const resp = await fetch(targetUrl);
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+    } catch {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
-  // Filter products by category
-  const filteredProducts = allProducts.filter((product) => {
-    if (productCategoryFilter === 'all') return true;
-    if (productCategoryFilter === 'womens') {
-      return product.categorySlug === 'womens-clothing' || product.gender === 'women' || product.categoryId === 2;
-    }
-    if (productCategoryFilter === 'mens') {
-      return product.categorySlug === 'mens-clothing' || product.gender === 'men' || product.categoryId === 3;
-    }
-    if (productCategoryFilter === 'sarees') {
-      return product.categorySlug === 'sarees' || product.garmentType === 'saree' || product.categoryId === 1;
-    }
-    if (productCategoryFilter === 'shirts') {
-      return product.categorySlug === 'shirts' || product.categoryId === 5 || product.subcategory?.includes('shirt') || product.name?.toLowerCase().includes('shirt') || product.name?.toLowerCase().includes('blouse');
-    }
-    if (productCategoryFilter === 'jeans') {
-      return product.categorySlug === 'jeans' || product.categoryId === 6 || product.subcategory?.includes('jean') || product.name?.toLowerCase().includes('jean') || product.subcategory?.includes('denim');
-    }
-    if (productCategoryFilter === 'pants') {
-      return product.categorySlug === 'pants' || product.categoryId === 7 || product.subcategory?.includes('pant') || product.subcategory?.includes('trouser') || product.name?.toLowerCase().includes('pant') || product.name?.toLowerCase().includes('trouser') || product.name?.toLowerCase().includes('chino');
-    }
-    if (productCategoryFilter === 'formal-attire') {
-      return product.categorySlug === 'formal-attire' || product.categoryId === 8 || product.subcategory?.includes('suit') || product.subcategory?.includes('tuxedo') || product.name?.toLowerCase().includes('tuxedo') || product.name?.toLowerCase().includes('suit') || product.name?.toLowerCase().includes('smoking');
-    }
-    if (productCategoryFilter === 'accessories') {
-      return product.categorySlug === 'accessories' || product.garmentType === 'accessory' || product.categoryId === 4;
-    }
-    return true;
-  });
+  // Filter products by category (surface newly curated Blouses & Kanjivarams IDs 110+ first)
+  const filteredProducts = allProducts
+    .filter((product) => {
+      if (productCategoryFilter === 'all') return true;
+      if (productCategoryFilter === 'blouses') {
+        return isBlouseProduct(product);
+      }
+      if (productCategoryFilter === 'womens') {
+        return product.categorySlug === 'womens-clothing' || product.gender === 'women' || product.categoryId === 2;
+      }
+      if (productCategoryFilter === 'mens') {
+        return product.categorySlug === 'mens-clothing' || product.gender === 'men' || product.categoryId === 3;
+      }
+      if (productCategoryFilter === 'sarees') {
+        return isSareeProduct(product);
+      }
+      if (productCategoryFilter === 'shirts') {
+        return !isBlouseProduct(product) && (product.categorySlug === 'shirts' || product.categoryId === 5 || product.subcategory?.includes('shirt') || product.name?.toLowerCase().includes('shirt'));
+      }
+      if (productCategoryFilter === 'jeans') {
+        return product.categorySlug === 'jeans' || product.categoryId === 6 || product.subcategory?.includes('jean') || product.name?.toLowerCase().includes('jean') || product.subcategory?.includes('denim');
+      }
+      if (productCategoryFilter === 'pants') {
+        return product.categorySlug === 'pants' || product.categoryId === 7 || product.subcategory?.includes('pant') || product.subcategory?.includes('trouser') || product.name?.toLowerCase().includes('pant') || product.name?.toLowerCase().includes('trouser') || product.name?.toLowerCase().includes('chino');
+      }
+      if (productCategoryFilter === 'formal-attire') {
+        return product.categorySlug === 'formal-attire' || product.categoryId === 8 || product.subcategory?.includes('suit') || product.subcategory?.includes('tuxedo') || product.name?.toLowerCase().includes('tuxedo') || product.name?.toLowerCase().includes('suit') || product.name?.toLowerCase().includes('smoking');
+      }
+      if (productCategoryFilter === 'accessories') {
+        return product.categorySlug === 'accessories' || product.garmentType === 'accessory' || product.categoryId === 4;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (productCategoryFilter === 'sarees' && pairedBlouse) {
+        const pairDiff = (b.onModel !== false ? 1 : 0) - (a.onModel !== false ? 1 : 0);
+        if (pairDiff !== 0) return pairDiff;
+      }
+      if (productCategoryFilter === 'blouses' || productCategoryFilter === 'sarees' || productCategoryFilter === 'all') {
+        return (Number(b.id) >= 110 ? 1 : 0) - (Number(a.id) >= 110 ? 1 : 0);
+      }
+      return 0;
+    });
 
   // Render generation badge for AFTER panel
   const renderAfterBadge = () => {
@@ -1678,15 +2023,30 @@ export default function VirtualFittingRoom() {
                   </button>
 
                   {tryOnResult?.resultImageUrl && (
-                    <button
-                      type="button"
-                      onClick={handleSaveResult}
-                      className="px-3 py-1 bg-white dark:bg-[#17181C] border border-black/[0.08] dark:border-white/[0.08] text-neutral-800 dark:text-neutral-200 text-xs font-medium hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center space-x-1.5 transition-colors rounded-sm"
-                      title="Save generated try-on dossier image"
-                    >
-                      <Download className="w-3.5 h-3.5 opacity-60" strokeWidth={1.5} />
-                      <span>Save Result</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setHdLightboxData({
+                          url: tryOnResult.resultImageUrl,
+                          title: tryOnResult?.generatingProduct?.name || selectedProduct?.name || 'HD Virtual Try-On',
+                          jobId: tryOnResult?.jobId || currentJobId
+                        })}
+                        className="px-3 py-1 bg-white dark:bg-[#17181C] border border-black/[0.08] dark:border-white/[0.08] text-neutral-800 dark:text-neutral-200 text-xs font-medium hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center space-x-1.5 transition-colors rounded-sm"
+                        title="Open full-resolution HD preview"
+                      >
+                        <Maximize2 className="w-3.5 h-3.5 opacity-60" strokeWidth={1.5} />
+                        <span>HD View</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSaveResult()}
+                        className="px-3 py-1 bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 text-xs font-medium hover:bg-neutral-800 dark:hover:bg-neutral-100 flex items-center space-x-1.5 transition-colors rounded-sm"
+                        title="Download full-resolution 2K HD image"
+                      >
+                        <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <span>Save HD</span>
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -1738,15 +2098,44 @@ export default function VirtualFittingRoom() {
                     <img
                       src={tryOnResult.resultImageUrl}
                       alt="Virtual Try-On Output (After)"
-                      className="w-full h-full object-contain"
+                      onClick={() => setHdLightboxData({
+                        url: tryOnResult.resultImageUrl,
+                        title: tryOnResult?.generatingProduct?.name || selectedProduct?.name || 'HD Virtual Try-On',
+                        jobId: tryOnResult?.jobId || currentJobId
+                      })}
+                      className="w-full h-full object-contain cursor-zoom-in"
+                      title="Click to inspect full-resolution HD result"
                     />
 
-                    {/* Result Quality & Saree Drape Assessment Dossier */}
+                    {/* Compact Collapsible Quality Pill (unobstructed by default) */}
                     {tryOnResult?.compositeDetails?.qualityAssessment && (() => {
                       const qa = tryOnResult.compositeDetails.qualityAssessment;
                       const vStatus = tryOnResult.verificationStatus || qa.verificationStatus || 'VERIFIED';
                       const confPercent = Math.round((tryOnResult.fitScore || qa.overallScore || 0.96) * 100);
                       const isSareeAssessment = Boolean(qa.sareeValidation);
+
+                      if (!isDossierExpanded) {
+                        return (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setIsDossierExpanded(true);
+                            }}
+                            className="absolute top-3 left-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 shadow-sm z-10 flex items-center space-x-2 text-[10px] font-mono font-semibold hover:bg-white transition-colors"
+                          >
+                            <span className={
+                              vStatus === 'VERIFIED' ? 'text-emerald-700 dark:text-emerald-400' :
+                              vStatus === 'NEEDS_REVIEW' ? 'text-amber-700 dark:text-amber-400' :
+                              'text-rose-700 dark:text-rose-400'
+                            }>
+                              {vStatus === 'VERIFIED' ? '✓ AI VERIFIED' : vStatus === 'NEEDS_REVIEW' ? '⚠ REVIEW' : '⚠ CHECK'}
+                            </span>
+                            <span className="text-slate-700 dark:text-slate-300">{confPercent}%</span>
+                            <span className="text-rose-600 dark:text-rose-400 underline">Details</span>
+                          </button>
+                        );
+                      }
 
                       return (
                         <div className="absolute top-3 left-3 right-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3 rounded border border-slate-200 dark:border-slate-800 text-left shadow-md z-10 transition-all max-h-[75%] overflow-y-auto">
@@ -1776,6 +2165,17 @@ export default function VirtualFittingRoom() {
                                   {showDrapeBreakdown ? 'Hide Breakdown' : 'View Drape Breakdown'}
                                 </button>
                               )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setIsDossierExpanded(false);
+                                }}
+                                className="text-slate-400 hover:text-slate-800 dark:hover:text-white p-0.5"
+                                title="Collapse quality dossier"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
                             </div>
                           </div>
 
@@ -2068,7 +2468,7 @@ export default function VirtualFittingRoom() {
                 </div>
               </div>
 
-              <div className="flex items-center space-x-2.5 shrink-0 self-end sm:self-center pt-1 sm:pt-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center pt-1 sm:pt-0">
                 <button
                   type="button"
                   onClick={clearAllSelectedProducts}
@@ -2076,12 +2476,42 @@ export default function VirtualFittingRoom() {
                 >
                   Clear all
                 </button>
+                {pairedSaree && !pairedBlouse && (
+                  <button
+                    type="button"
+                    onClick={() => setProductCategoryFilter('blouses')}
+                    className="px-3 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 text-xs font-medium rounded-md transition-colors shrink-0"
+                  >
+                    + Pick a Blouse to pair
+                  </button>
+                )}
+                {pairedBlouse && !pairedSaree && (
+                  <button
+                    type="button"
+                    onClick={() => setProductCategoryFilter('sarees')}
+                    className="px-3 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs font-medium rounded-md transition-colors shrink-0"
+                  >
+                    + Pick a Saree to pair
+                  </button>
+                )}
+                {hasPairedBlouseAndSaree && (
+                  <button
+                    type="button"
+                    disabled={isGenerating || !userPhotoUrl}
+                    onClick={() => openCombinedConfirmModal(pairedBlouse, pairedSaree)}
+                    className="px-4 py-2.5 bg-gradient-to-r from-rose-500 to-amber-500 text-white hover:opacity-95 text-xs font-medium transition-all flex items-center space-x-1.5 rounded-md shadow-sm disabled:opacity-50 shrink-0"
+                    title="Render the selected Designer Blouse work & Saree together in one try-on image"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>Pair Blouse + Saree</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={isGenerating || !userPhotoUrl}
                   onClick={executeBatchTryOn}
                   className="px-4 py-2.5 bg-white text-neutral-950 hover:bg-neutral-100 text-xs font-medium transition-all flex items-center space-x-2 rounded-md shadow-sm disabled:opacity-50 shrink-0"
-                  title={!userPhotoUrl ? 'Please upload a customer silhouette photo first' : 'Synthesize all selected outfits'}
+                  title={!userPhotoUrl ? 'Please upload a customer silhouette photo first' : 'Synthesize each selected outfit separately'}
                 >
                   <RefreshCw className="w-3.5 h-3.5 opacity-60" strokeWidth={1.5} />
                   <span>Try on all ({selectedProducts.length})</span>
@@ -2338,7 +2768,10 @@ export default function VirtualFittingRoom() {
               {/* Option 3: Capture Outfit Using Camera */}
               <button
                 type="button"
-                onClick={() => setIsOutfitCameraModalOpen(true)}
+                onClick={() => {
+                  setPairCaptureTarget(null);
+                  setIsOutfitCameraModalOpen(true);
+                }}
                 className={`flex items-center justify-center space-x-2 px-3 py-2 text-xs font-medium rounded-md border transition-all ${
                   garmentMode === 'custom' && customGarmentSource === 'camera'
                     ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-neutral-900'
@@ -2495,12 +2928,197 @@ export default function VirtualFittingRoom() {
             </div>
           )}
 
+          {/* Dedicated 2-Step Blouse + Saree Pairing Bar */}
+          <div className="p-3 bg-gradient-to-r from-rose-50/70 via-white to-amber-50/70 dark:from-rose-950/20 dark:via-[#121316] dark:to-amber-950/20 border border-black/[0.08] dark:border-white/[0.08] rounded-md space-y-2.5 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center space-x-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                <span className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                  Pair 1 Blouse + 1 Saree Together
+                </span>
+              </div>
+              <span className="text-[10px] font-mono text-neutral-500 text-right">
+                Showcases full blouse embroidery + saree drape (use solo <strong>Try on</strong> on saree for shoulder pallu)
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr_auto] items-center gap-2">
+              {/* Slot 1: Designer Blouse (Catalogue OR Camera OR Upload) */}
+              {pairedBlouse ? (
+                <div className="flex items-center justify-between gap-2 p-1.5 bg-white dark:bg-[#17181C] border border-rose-300 dark:border-rose-700/60 rounded-md min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setProductCategoryFilter('blouses')}
+                    className="flex items-center space-x-2 min-w-0 text-left flex-1"
+                    title="Click to switch Blouse"
+                  >
+                    <img
+                      src={pairedBlouse.primaryImage || ATELIER_FALLBACK_IMAGE}
+                      alt={pairedBlouse.name}
+                      className="w-8 h-10 object-cover rounded-xs shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <span className="block text-[9px] font-mono uppercase text-rose-600 dark:text-rose-400">
+                        {pairedBlouse.source === 'camera'
+                          ? '1. Blouse · Camera'
+                          : pairedBlouse.source === 'upload'
+                          ? '1. Blouse · Uploaded'
+                          : '1. Blouse · Catalogue'}
+                      </span>
+                      <span className="block text-[11px] font-serif text-neutral-900 dark:text-neutral-100 truncate">
+                        {pairedBlouse.name}
+                      </span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearBlouseSlot}
+                    className="p-1 text-neutral-400 hover:text-neutral-900 dark:hover:text-white shrink-0"
+                    title="Clear blouse"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div
+                  className={`flex items-center justify-between gap-1.5 py-1.5 px-2.5 rounded-md border border-dashed transition-colors ${
+                    productCategoryFilter === 'blouses'
+                      ? 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300'
+                      : 'border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:border-rose-400'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setProductCategoryFilter('blouses')}
+                    className="text-xs font-medium text-left flex-1 py-1"
+                    title="Browse catalogue blouses or capture/upload below"
+                  >
+                    1. Pick a Blouse
+                  </button>
+                  <div className="flex items-center space-x-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openSlotCamera('blouse')}
+                      className="p-1.5 rounded bg-white/90 dark:bg-neutral-800 border border-black/[0.08] dark:border-white/[0.1] hover:border-rose-400 text-neutral-700 dark:text-neutral-200"
+                      title="Take live camera photo of blouse"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                    </button>
+                    <label
+                      className="p-1.5 rounded bg-white/90 dark:bg-neutral-800 border border-black/[0.08] dark:border-white/[0.1] hover:border-rose-400 text-neutral-700 dark:text-neutral-200 cursor-pointer"
+                      title="Upload blouse photo from device"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => handlePairSlotUpload(e, 'blouse')}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              <span className="hidden sm:inline text-xs font-mono text-neutral-400 text-center">+</span>
+
+              {/* Slot 2: Saree (Catalogue OR Camera OR Upload) */}
+              {pairedSaree ? (
+                <div className="flex items-center justify-between gap-2 p-1.5 bg-white dark:bg-[#17181C] border border-amber-300 dark:border-amber-700/60 rounded-md min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setProductCategoryFilter('sarees')}
+                    className="flex items-center space-x-2 min-w-0 text-left flex-1"
+                    title="Click to switch Saree"
+                  >
+                    <img
+                      src={pairedSaree.primaryImage || ATELIER_FALLBACK_IMAGE}
+                      alt={pairedSaree.name}
+                      className="w-8 h-10 object-cover rounded-xs shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <span className="block text-[9px] font-mono uppercase text-amber-600 dark:text-amber-400">
+                        {pairedSaree.source === 'camera'
+                          ? '2. Saree · Camera'
+                          : pairedSaree.source === 'upload'
+                          ? '2. Saree · Uploaded'
+                          : '2. Saree · Catalogue'}
+                      </span>
+                      <span className="block text-[11px] font-serif text-neutral-900 dark:text-neutral-100 truncate">
+                        {pairedSaree.name}
+                      </span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearSareeSlot}
+                    className="p-1 text-neutral-400 hover:text-neutral-900 dark:hover:text-white shrink-0"
+                    title="Clear saree"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div
+                  className={`flex items-center justify-between gap-1.5 py-1.5 px-2.5 rounded-md border border-dashed transition-colors ${
+                    productCategoryFilter === 'sarees'
+                      ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300'
+                      : 'border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:border-amber-400'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setProductCategoryFilter('sarees')}
+                    className="text-xs font-medium text-left flex-1 py-1"
+                    title="Browse catalogue sarees or capture/upload below"
+                  >
+                    2. Pick a Saree
+                  </button>
+                  <div className="flex items-center space-x-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openSlotCamera('saree')}
+                      className="p-1.5 rounded bg-white/90 dark:bg-neutral-800 border border-black/[0.08] dark:border-white/[0.1] hover:border-amber-400 text-neutral-700 dark:text-neutral-200"
+                      title="Take live camera photo of saree"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                    </button>
+                    <label
+                      className="p-1.5 rounded bg-white/90 dark:bg-neutral-800 border border-black/[0.08] dark:border-white/[0.1] hover:border-amber-400 text-neutral-700 dark:text-neutral-200 cursor-pointer"
+                      title="Upload saree photo from device"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => handlePairSlotUpload(e, 'saree')}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={!hasPairedBlouseAndSaree || !userPhotoUrl || isGenerating}
+                onClick={() => openCombinedConfirmModal(pairedBlouse, pairedSaree)}
+                className="px-3.5 py-2.5 bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 hover:opacity-90 disabled:opacity-40 text-xs font-medium rounded-md transition-all flex items-center justify-center space-x-1.5 shrink-0 shadow-xs"
+                title={!userPhotoUrl ? 'Upload portrait first' : !hasPairedBlouseAndSaree ? 'Select or capture 1 Blouse + 1 Saree' : 'Generate combined look'}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Generate Pair</span>
+              </button>
+            </div>
+          </div>
+
           {/* Category Filter Pills in a Horizontal Scroll Box */}
           <div className="space-y-3 pt-1">
             <div className="w-full max-w-full overflow-hidden p-2 bg-neutral-50 dark:bg-[#17181C] border border-black/[0.08] dark:border-white/[0.08] rounded-md shadow-xs">
               <div className="flex items-center space-x-1.5 overflow-x-auto py-0.5 scrollbar-thin">
                 {[
                   { id: 'all', label: 'All Garments' },
+                  { id: 'blouses', label: 'Saree Blouses' },
                   { id: 'sarees', label: 'Sarees' },
                   { id: 'shirts', label: 'Shirts & Tops' },
                   { id: 'jeans', label: 'Jeans & Denim' },
@@ -2579,6 +3197,39 @@ export default function VirtualFittingRoom() {
               </div>
             )}
           </div>
+
+          {/* Quick Camera / Device Upload Strip when browsing Blouses or Sarees */}
+          {(productCategoryFilter === 'blouses' || productCategoryFilter === 'sarees') && (
+            <div className="p-2.5 bg-neutral-50 dark:bg-[#17181C] border border-black/[0.08] dark:border-white/[0.08] rounded-md flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-neutral-700 dark:text-neutral-300 font-medium">
+                {productCategoryFilter === 'blouses'
+                  ? 'Use your own Saree Blouse or pick from catalogue below:'
+                  : 'Use your own Saree or pick from catalogue below:'}
+              </span>
+              <div className="flex items-center space-x-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isUploadingGarment}
+                  onClick={() => openSlotCamera(productCategoryFilter === 'blouses' ? 'blouse' : 'saree')}
+                  className="px-2.5 py-1.5 bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-medium rounded-md flex items-center space-x-1.5 hover:opacity-90 transition-opacity disabled:opacity-50"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>Take Live Photo</span>
+                </button>
+                <label className="px-2.5 py-1.5 bg-white dark:bg-[#121316] border border-black/[0.1] dark:border-white/[0.1] text-xs font-medium text-neutral-800 dark:text-neutral-200 rounded-md flex items-center space-x-1.5 cursor-pointer hover:border-neutral-400 transition-colors">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{isUploadingGarment ? 'Uploading...' : 'Upload from Device'}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={isUploadingGarment}
+                    onChange={(e) => handlePairSlotUpload(e, productCategoryFilter === 'blouses' ? 'blouse' : 'saree')}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
 
           {/* Product Cards Grid from PostgreSQL with Multi-Select Controls */}
           <div className="grid grid-cols-2 gap-3">
@@ -2662,7 +3313,9 @@ export default function VirtualFittingRoom() {
                           {priceDisplay}
                         </span>
                         <span className="text-[10px] text-neutral-400 font-mono">
-                          {product.garmentType?.replace('_', ' ') || 'Upper body'}
+                          {isSareeProduct(product)
+                            ? (product.onModel === false ? 'Folded · Auto-Drape' : 'Draped · Pairable')
+                            : (product.garmentType?.replace('_', ' ') || 'Upper body')}
                         </span>
                       </div>
                     </div>
@@ -2694,10 +3347,10 @@ export default function VirtualFittingRoom() {
                           {isSelected ? (
                             <>
                               <Check className="w-3 h-3 text-emerald-400" />
-                              <span>Selected</span>
+                              <span>{(isBlouseProduct(product) || isSareeProduct(product)) ? 'Paired' : 'Selected'}</span>
                             </>
                           ) : (
-                            <span>+ Select</span>
+                            <span>{(isBlouseProduct(product) || isSareeProduct(product)) ? '+ Pair' : '+ Select'}</span>
                           )}
                         </button>
 
@@ -2750,11 +3403,28 @@ export default function VirtualFittingRoom() {
         onPhotoCaptured={handleCameraPhoto}
       />
 
-      {/* Physical Outfit Webcam Capture Modal (Garment) */}
+      {/* Physical Outfit Webcam Capture Modal (Garment or Blouse/Saree Pairing Slot) */}
       <OutfitCameraModal
         isOpen={isOutfitCameraModalOpen}
-        onClose={() => setIsOutfitCameraModalOpen(false)}
+        onClose={() => {
+          setIsOutfitCameraModalOpen(false);
+          setPairCaptureTarget(null);
+        }}
         onOutfitCaptured={handleCameraOutfit}
+        captureTitle={
+          pairCaptureTarget === 'blouse'
+            ? 'Capture Saree Blouse (Slot 1)'
+            : pairCaptureTarget === 'saree'
+            ? 'Capture Saree (Slot 2)'
+            : 'Capture Outfit Using Camera'
+        }
+        captureSubtitle={
+          pairCaptureTarget === 'blouse'
+            ? 'Hold or lay out the blouse clearly to show sleeve & neckline embroidery'
+            : pairCaptureTarget === 'saree'
+            ? 'Hold or lay out the saree border & body clearly for accurate draping'
+            : 'Position your physical garment cleanly in the frame'
+        }
       />
 
       {/* Mobile QR Upload Modal */}
@@ -2929,9 +3599,9 @@ export default function VirtualFittingRoom() {
 
       {/* Live AI Try-On Credit Confirmation Modal with Side-by-Side Images */}
       {pendingGeneration && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white dark:bg-[#121316] border border-black/[0.08] dark:border-white/[0.08] max-w-lg w-full p-6 space-y-5 shadow-2xl rounded-md relative">
-            <div className="flex items-start justify-between border-b border-black/[0.08] dark:border-white/[0.08] pb-3">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-fadeIn">
+          <div className="bg-white dark:bg-[#121316] border border-black/[0.08] dark:border-white/[0.08] max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl rounded-md relative">
+            <div className="flex items-start justify-between border-b border-black/[0.08] dark:border-white/[0.08] px-5 pt-4 pb-3 shrink-0">
               <div>
                 <h3 className="font-serif text-lg font-normal text-neutral-900 dark:text-neutral-100">Confirm virtual try-on</h3>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
@@ -2947,68 +3617,198 @@ export default function VirtualFittingRoom() {
               </button>
             </div>
 
-            {/* Outfit & Photo Summary with Side-by-Side Images */}
-            <div className="grid grid-cols-2 gap-4 p-3.5 bg-neutral-50 dark:bg-[#17181C] border border-black/[0.08] dark:border-white/[0.08] rounded-md">
-              {/* Left Column: Customer Portrait */}
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-mono text-neutral-500 font-medium block">1. Your portrait</span>
-                <div className="w-full aspect-[3/4] bg-white dark:bg-[#121316] overflow-hidden border border-black/[0.08] dark:border-white/[0.08] rounded-sm">
-                  <img src={userPhotoUrl} alt="Portrait" className="w-full h-full object-cover" />
+            <div className="px-5 py-3.5 space-y-3.5 overflow-y-auto flex-1 min-h-0">
+              {/* Outfit & Photo Summary with Side-by-Side Images */}
+              {pendingGeneration.mode === 'combined' && Array.isArray(pendingGeneration.pairedProducts) ? (
+                <div className="grid grid-cols-3 gap-2.5 p-2.5 bg-neutral-50 dark:bg-[#17181C] border border-black/[0.08] dark:border-white/[0.08] rounded-md">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-mono text-neutral-500 font-medium block">1. Portrait</span>
+                    <div className="w-full h-36 sm:h-44 bg-white dark:bg-[#121316] overflow-hidden border border-black/[0.08] dark:border-white/[0.08] rounded-sm">
+                      <img src={userPhotoUrl} alt="Portrait" className="w-full h-full object-cover" />
+                    </div>
+                  </div>
+                  {pendingGeneration.pairedProducts.map((item, idx) => (
+                    <div key={item.id || idx} className="space-y-1">
+                      <span className="text-[10px] font-mono text-neutral-500 font-medium block">
+                        {idx === 0 ? '2. Blouse Work' : '3. Saree Drape'}
+                      </span>
+                      <div className="w-full h-36 sm:h-44 bg-white dark:bg-[#121316] overflow-hidden border border-black/[0.08] dark:border-white/[0.08] rounded-sm">
+                        <img
+                          src={item.primaryImage || ATELIER_FALLBACK_IMAGE}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => { e.target.src = ATELIER_FALLBACK_IMAGE; }}
+                        />
+                      </div>
+                      <p className="text-[11px] font-serif text-neutral-900 dark:text-neutral-100 line-clamp-1" title={item.name}>
+                        {item.name}
+                      </p>
+                      {item.isCustom && (
+                        <div className="grid grid-cols-2 gap-1 pt-0.5" title="Select whether this uploaded photo shows a flat garment or someone wearing it">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingGeneration((prev) => ({
+                                ...prev,
+                                pairedProducts: prev.pairedProducts.map((p, i) => i === idx ? { ...p, onModel: false } : p)
+                              }));
+                              if (item.slotRole === 'blouse') setCustomBlouseSlot((s) => s ? { ...s, onModel: false } : s);
+                              if (item.slotRole === 'saree') setCustomSareeSlot((s) => s ? { ...s, onModel: false } : s);
+                            }}
+                            className={`py-0.5 px-1 text-[9px] font-mono rounded border transition-colors ${
+                              !item.onModel
+                                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-neutral-900'
+                                : 'bg-white dark:bg-[#121316] text-neutral-500 border-black/[0.08] dark:border-white/[0.1]'
+                            }`}
+                          >
+                            Flat / Hanger
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingGeneration((prev) => ({
+                                ...prev,
+                                pairedProducts: prev.pairedProducts.map((p, i) => i === idx ? { ...p, onModel: true } : p)
+                              }));
+                              if (item.slotRole === 'blouse') setCustomBlouseSlot((s) => s ? { ...s, onModel: true } : s);
+                              if (item.slotRole === 'saree') setCustomSareeSlot((s) => s ? { ...s, onModel: true } : s);
+                            }}
+                            className={`py-0.5 px-1 text-[9px] font-mono rounded border transition-colors ${
+                              item.onModel
+                                ? 'bg-rose-600 text-white border-rose-600'
+                                : 'bg-white dark:bg-[#121316] text-neutral-500 border-black/[0.08] dark:border-white/[0.1]'
+                            }`}
+                          >
+                            Worn by Model
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
-                <p className="text-[11px] text-neutral-500 font-mono truncate">
-                  {userPhotoSource === 'camera' ? 'Webcam Snapshot' : userPhotoSource === 'mobile_qr' ? 'Mobile QR Upload' : 'Uploaded Portrait'}
-                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 p-3 bg-neutral-50 dark:bg-[#17181C] border border-black/[0.08] dark:border-white/[0.08] rounded-md">
+                  {/* Left Column: Customer Portrait */}
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-mono text-neutral-500 font-medium block">1. Your portrait</span>
+                    <div className="w-full h-44 sm:h-52 bg-white dark:bg-[#121316] overflow-hidden border border-black/[0.08] dark:border-white/[0.08] rounded-sm">
+                      <img src={userPhotoUrl} alt="Portrait" className="w-full h-full object-cover" />
+                    </div>
+                    <p className="text-[11px] text-neutral-500 font-mono truncate">
+                      {userPhotoSource === 'camera' ? 'Webcam Snapshot' : userPhotoSource === 'mobile_qr' ? 'Mobile QR Upload' : 'Uploaded Portrait'}
+                    </p>
+                  </div>
+
+                  {/* Right Column: Selected Garment */}
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-mono text-neutral-500 font-medium block">2. Selected outfit</span>
+                    <div className="w-full h-44 sm:h-52 bg-white dark:bg-[#121316] overflow-hidden border border-black/[0.08] dark:border-white/[0.08] rounded-sm">
+                      <img
+                        src={pendingGeneration.primaryImage || ATELIER_FALLBACK_IMAGE}
+                        alt={pendingGeneration.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { e.target.src = ATELIER_FALLBACK_IMAGE; }}
+                      />
+                    </div>
+                    <p className="text-xs font-serif font-normal text-neutral-900 dark:text-neutral-100 line-clamp-1" title={pendingGeneration.name}>
+                      {pendingGeneration.name}
+                    </p>
+                    <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400 font-mono">
+                      <span>{pendingGeneration.sku || 'CUSTOM'}</span>
+                      <span>Size {pendingGeneration.size || selectedSize}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Resolution & Clarity Selector */}
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-mono text-neutral-500 font-medium block">Output clarity</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedResolution('2k')}
+                    className={`p-2 text-left rounded-md border transition-colors ${
+                      selectedResolution === '2k'
+                        ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-[#1E2026]'
+                        : 'border-black/[0.08] dark:border-white/[0.08] hover:bg-neutral-50 dark:hover:bg-[#17181C]'
+                    }`}
+                  >
+                    <div className="text-xs font-medium text-neutral-900 dark:text-neutral-100">High Clarity 2K</div>
+                    <div className="text-[10px] font-mono text-neutral-500">
+                      {`2048px · ${getModalCreditCost(pendingGeneration, '2k')} credits`}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedResolution('default')}
+                    className={`p-2 text-left rounded-md border transition-colors ${
+                      selectedResolution === 'default'
+                        ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-[#1E2026]'
+                        : 'border-black/[0.08] dark:border-white/[0.08] hover:bg-neutral-50 dark:hover:bg-[#17181C]'
+                    }`}
+                  >
+                    <div className="text-xs font-medium text-neutral-900 dark:text-neutral-100">Standard</div>
+                    <div className="text-[10px] font-mono text-neutral-500">
+                      {`1200px · ${getModalCreditCost(pendingGeneration, 'default')} credit${getModalCreditCost(pendingGeneration, 'default') === 1 ? '' : 's'}`}
+                    </div>
+                  </button>
+                </div>
               </div>
 
-              {/* Right Column: Selected Garment */}
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-mono text-neutral-500 font-medium block">2. Selected outfit</span>
-                <div className="w-full aspect-[3/4] bg-white dark:bg-[#121316] overflow-hidden border border-black/[0.08] dark:border-white/[0.08] rounded-sm">
-                  <img
-                    src={pendingGeneration.primaryImage || ATELIER_FALLBACK_IMAGE}
-                    alt={pendingGeneration.name}
-                    className="w-full h-full object-cover"
-                    onError={(e) => { e.target.src = ATELIER_FALLBACK_IMAGE; }}
-                  />
+              {/* Credit & Pricing Breakdown */}
+              <div className="p-2.5 bg-neutral-50 dark:bg-[#17181C] border border-black/[0.08] dark:border-white/[0.08] space-y-1.5 text-xs rounded-md">
+                <div className="flex justify-between items-center">
+                  <span className="text-neutral-500">Generation cost:</span>
+                  <span className="font-mono font-medium text-neutral-900 dark:text-neutral-100">
+                    {`${getModalCreditCost(pendingGeneration, selectedResolution)} Genlook credits`}
+                  </span>
                 </div>
-                <p className="text-xs font-serif font-normal text-neutral-900 dark:text-neutral-100 line-clamp-1" title={pendingGeneration.name}>
-                  {pendingGeneration.name}
-                </p>
-                <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400 font-mono">
-                  <span>{pendingGeneration.sku || 'CUSTOM'}</span>
-                  <span>Size {pendingGeneration.size || selectedSize}</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-neutral-500">Resolution:</span>
+                  <span className="font-mono text-neutral-900 dark:text-neutral-100">
+                    {selectedResolution === '2k' ? 'High Clarity 2K (~4MP)' : 'Standard (1200px)'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center pt-1.5 border-t border-black/[0.08] dark:border-white/[0.08]">
+                  <span className="text-neutral-500">Available balance:</span>
+                  <span className="font-mono font-medium text-emerald-700 dark:text-emerald-400">
+                    {providerInfo?.creditBalance !== null && providerInfo?.creditBalance !== undefined
+                      ? `${providerInfo.creditBalance} credits`
+                      : '—'}
+                  </span>
                 </div>
               </div>
-            </div>
 
-            {/* Credit & Pricing Breakdown */}
-            <div className="p-3 bg-neutral-50 dark:bg-[#17181C] border border-black/[0.08] dark:border-white/[0.08] space-y-2 text-xs rounded-md">
-              <div className="flex justify-between items-center">
-                <span className="text-neutral-500">Generation cost:</span>
-                <span className="font-mono font-medium text-neutral-900 dark:text-neutral-100">1 Genlook credit</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-neutral-500">Resolution:</span>
-                <span className="font-mono text-neutral-900 dark:text-neutral-100">Standard (1200px)</span>
-              </div>
-              <div className="flex justify-between items-center pt-2 border-t border-black/[0.08] dark:border-white/[0.08]">
-                <span className="text-neutral-500">Available balance:</span>
-                <span className="font-mono font-medium text-emerald-700 dark:text-emerald-400">
-                  {providerInfo?.creditBalance !== null && providerInfo?.creditBalance !== undefined
-                    ? `${providerInfo.creditBalance} credits`
-                    : '10 credits'}
+              {/* Folded Saree Auto-Drape Info Notice */}
+              {pendingGeneration.mode === 'combined' && (
+                <div className="p-2.5 bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/50 rounded-md text-[11px] text-amber-900 dark:text-amber-200 flex items-start space-x-2">
+                  <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>
+                    {isFoldedSareePair(pendingGeneration) ? (
+                      <>
+                        <strong>Auto-Drape + Pair:</strong> Folded saree is draped first (+1 credit, cached for reuse), then combined showcasing the full embroidered blouse alongside the saree drape. For a chest &amp; left-shoulder pallu drape, use solo <strong>Try on</strong> on the saree card.
+                      </>
+                    ) : (
+                      <>
+                        <strong>Blouse + Saree Pairing:</strong> Showcases your full embroidered blouse alongside the saree below the waist/arm. Use solo <strong>Try on</strong> on a saree card when chest &amp; left-shoulder pallu drape is the priority.
+                      </>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {/* Safety Policy Notice */}
+              <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center space-x-1.5">
+                <Shield className="w-3.5 h-3.5 opacity-60 flex-shrink-0" strokeWidth={1.5} />
+                <span>
+                  {selectedResolution === '2k' ? 'High-clarity 2K weave detail' : 'Standard 1200px resolution'} &bull; On-model segmentation &bull; Zero credit wastage
                 </span>
               </div>
             </div>
 
-            {/* Safety Policy Notice */}
-            <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center space-x-1.5">
-              <Shield className="w-3.5 h-3.5 opacity-60 flex-shrink-0" strokeWidth={1.5} />
-              <span>Standard resolution &bull; Strict outfit lock &bull; Zero credit wastage</span>
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center space-x-3 pt-2">
+            {/* Sticky Actions Footer */}
+            <div className="flex items-center space-x-3 px-5 py-3 border-t border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#121316] shrink-0">
               <button
                 type="button"
                 onClick={() => setPendingGeneration(null)}
@@ -3018,11 +3818,20 @@ export default function VirtualFittingRoom() {
               </button>
               <button
                 type="button"
-                disabled={isGenerating || (providerInfo?.creditBalance !== null && providerInfo?.creditBalance < 1)}
+                disabled={
+                  isGenerating ||
+                  (providerInfo?.creditBalance !== null &&
+                    providerInfo?.creditBalance < getModalCreditCost(pendingGeneration, selectedResolution))
+                }
                 onClick={() => {
                   const targetSnap = { ...pendingGeneration };
+                  const chosenRes = selectedResolution;
                   setPendingGeneration(null);
-                  executeTryOn(userPhotoUrl, userPhotoFilename, targetSnap, targetSnap.mode);
+                  if (targetSnap.mode === 'combined') {
+                    executeCombinedTryOn(targetSnap.pairedProducts, chosenRes);
+                  } else {
+                    executeTryOn(userPhotoUrl, userPhotoFilename, targetSnap, targetSnap.mode, chosenRes);
+                  }
                 }}
                 className="flex-1 py-2.5 px-4 bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-100 text-xs font-medium flex items-center justify-center space-x-2 transition-colors disabled:opacity-50 rounded-md shadow-sm"
               >
@@ -3221,7 +4030,7 @@ export default function VirtualFittingRoom() {
                 </div>
                 <div className="aspect-[3/4] bg-neutral-100 dark:bg-[#121316] border border-black/[0.15] dark:border-white/[0.15] rounded-md overflow-hidden relative">
                   {enlargedModalOutfit.resultImageUrl ? (
-                    <img src={enlargedModalOutfit.resultImageUrl} alt="Virtual Try-On Result" className="w-full h-full object-cover" />
+                    <img src={enlargedModalOutfit.resultImageUrl} alt="Virtual Try-On Result" className="w-full h-full object-contain" />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
                       <RefreshCw className="w-6 h-6 animate-spin text-neutral-400 mb-2" />
@@ -3287,6 +4096,64 @@ export default function VirtualFittingRoom() {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* Full-Resolution HD Lightbox Viewer */}
+      {hdLightboxData && (
+        <div
+          className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex flex-col p-3 sm:p-6 animate-fadeIn"
+          onClick={() => setHdLightboxData(null)}
+        >
+          <div
+            className="flex items-center justify-between text-white pb-3 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center space-x-3 min-w-0">
+              <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-mono uppercase tracking-wider shrink-0">
+                {hdLightboxData.width && hdLightboxData.height
+                  ? `HD · ${hdLightboxData.width}×${hdLightboxData.height}`
+                  : '2K HD Preview'}
+              </span>
+              <span className="font-serif text-sm sm:text-base truncate">{hdLightboxData.title}</span>
+            </div>
+            <div className="flex items-center space-x-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleSaveResult(hdLightboxData.jobId, hdLightboxData.url)}
+                className="px-3 py-1.5 bg-white text-neutral-950 text-xs font-medium rounded-md hover:bg-neutral-200 flex items-center space-x-1.5 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Download HD JPEG</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setHdLightboxData(null)}
+                className="p-1.5 rounded-md bg-white/10 hover:bg-white/20 text-white transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="flex-1 min-h-0 flex items-center justify-center overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={hdLightboxData.url}
+              alt={hdLightboxData.title}
+              onLoad={(e) => {
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                if (naturalWidth && naturalHeight) {
+                  setHdLightboxData((prev) =>
+                    prev ? { ...prev, width: naturalWidth, height: naturalHeight } : prev
+                  );
+                }
+              }}
+              className="max-w-full max-h-full object-contain rounded-sm shadow-2xl"
+            />
           </div>
         </div>
       )}

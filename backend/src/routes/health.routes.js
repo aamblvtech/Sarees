@@ -51,8 +51,11 @@ router.get('/health', async (req, res) => {
       error: dbError
     },
     tryonEngine: {
-      provider: process.env.TRYON_PROVIDER || 'mock',
-      mode: 'prototype_simulation'
+      provider: 'genlook',
+      mode: process.env.GENLOOK_ENABLED === 'true' && process.env.GENLOOK_MOCK === 'false'
+        ? 'official_real_ai'
+        : (process.env.GENLOOK_MOCK !== 'false' ? 'official_mock_testing' : 'disabled'),
+      configured: Boolean((process.env.GENLOOK_API_KEY || '').trim())
     }
   });
 });
